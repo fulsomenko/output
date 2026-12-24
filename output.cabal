@@ -56,6 +56,7 @@ library
         Output.Domain.Ranks
         Output.Domain.GradedStory
         Output.Domain.Reading
+        Output.Domain.StorySession
         Output.LLM.Persona
         Output.LLM.Agent
         Output.LLM.Extractor
@@ -140,6 +141,8 @@ test-suite output-test
         Output.Domain.RanksSpec
         Output.Domain.GradedStorySpec
         Output.Domain.ReadingSpec
+        Output.Domain.StorySessionSpec
+        Output.LLM.AgentSpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec

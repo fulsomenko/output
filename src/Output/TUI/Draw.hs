@@ -23,6 +23,8 @@ import Output.Domain.Exercise (ExercisePrompt(..))
 import Output.Domain.Pronunciation (pronunciationTable, annotatePronunciation)
 import Output.Domain.Heatmap (heatmapGrid, heatmapIntensity)
 import Output.Domain.Ranks (rankProgress, RankProgress(..))
+import Output.Domain.Reading (readingsFor, readingTrend)
+import Output.Domain.StorySession (trendLine, PersistedStory (..))
 import Output.Domain.Types (TypingProgress, VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Settings (AppSettings(..), showLanguage)
@@ -58,6 +60,9 @@ drawUI s = [ui]
             Nothing   -> drawMainMenu s
         SettingsScreen -> drawSettings s
         PersonaScreen  -> drawPersonaScreen s
+        StoryScreen -> case asStory s of
+            Just st -> drawStory s st
+            Nothing -> drawMainMenu s
         LookupScreen   -> case asLookup s of
             Just lk -> drawLookup s lk
             Nothing -> drawMainMenu s
@@ -118,6 +123,7 @@ drawMenuItems s = vBox $ zipWith (drawMenuItem (asMenuIndex s)) [0..] menuOption
         , ("AI: Vocabulary",   "AI teaches new vocabulary for your level")
         , ("AI: Sentences",    "AI generates practice sentences")
         , ("AI: Grammar",      "AI explains a Korean grammar point")
+        , ("AI: Story",        "AI writes a graded story with words you know")
         , (todayLabel,         "Walk today's plan: due cards, then new ones")
         , (dueLabel,           "Practice words due for SRS review")
         , ("Typing Practice",  "Learn Korean keyboard with guided levels")
@@ -542,6 +548,13 @@ drawHelp s =
             , txt "  Backspace   - Delete the last jamo"
             , txt "  Enter       - Look up in KRDICT"
             ]
+        , padTop (Pad 2) $ txt "During Graded Story:"
+        , padTop (Pad 1) $ vBox
+            [ txt "  Enter/r     - Log reading, read again"
+            , txt "  g           - Generate a new story"
+            , txt "  j/k         - Scroll the story"
+            , txt "  Esc         - Log reading and go back"
+            ]
         , fill ' '
         , statusBar s "[Esc] Back"
         ]
@@ -590,6 +603,45 @@ chatKeyboardState = KeyboardState
     , ksLastKeyState  = Nothing
     , ksShowQwerty    = True
     }
+
+-- | Draw the graded-story screen: story text in a viewport, the first-vs-latest
+-- chars/min trend when at least one prior reading exists, and generation state.
+drawStory :: AppState -> StoryState -> Widget Name
+drawStory s st =
+    withBorderStyle unicodeBold $
+    vBox
+        [ borderWithLabel (withAttr titleAttr $ txt " Story ") $
+            padAll 1 $
+            vBox $ [storyBody] ++ trendWidget ++ errorWidget
+        , statusBar s hints
+        ]
+  where
+    hints = case ssGenerating st of
+        True  -> "[Esc] Cancel"
+        False -> "[Enter/r] Read again  [g] New story  [j/k] Scroll  [Esc] Back"
+
+    storyBody
+        | ssGenerating st =
+            withAttr aiAttr $ txt ("AI is writing your story... " <> ssPartial st)
+        | otherwise = case ssCurrent st of
+            Just story ->
+                let storyLines = T.lines (psText story)
+                    visibleLines = drop (max 0 (ssScroll st)) storyLines
+                in vBox (map txt visibleLines)
+            Nothing -> txt "No story yet — press [g] to generate one."
+
+    trendWidget = case ssCurrent st of
+        Just story -> case readingTrend (readingsFor (psStoryId story) (ssReadings st)) of
+            Just trend ->
+                [ padTop (Pad 1) $
+                    withAttr statsAttr $ txt ("Trend: " <> trendLine trend)
+                ]
+            Nothing -> []
+        Nothing -> []
+
+    errorWidget = case ssError st of
+        Just err -> [padTop (Pad 1) $ withAttr incorrectAttr $ txt ("Error: " <> err)]
+        Nothing  -> []
 
 -- | Draw the LLM chat screen for AI-powered lessons.
 drawLLMChat :: AppState -> LLMChatState -> Widget Name

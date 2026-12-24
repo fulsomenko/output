@@ -7,6 +7,8 @@ module Output.TUI.Events
 import Control.Monad (when, void)
 import Control.Monad.IO.Class (liftIO)
 import Control.Concurrent (forkIO)
+import Data.List (maximumBy)
+import Data.Ord (comparing)
 import Data.Char (digitToInt, toLower)
 import System.Environment (lookupEnv)
 import Data.Maybe (fromMaybe, isJust, listToMaybe)
@@ -51,7 +53,13 @@ import Output.Domain.Settings (AppSettings(..), Language(..))
 import Output.Repository.Json
     ( runJsonRepository, saveSettings
     , appendSessionNote, saveWordDefinition
+    , loadStoryLibrary, saveStoryLibrary
+    , loadStoryReadings, saveStoryReadings
     )
+import Output.Domain.Reading (StoryId (..), ReadingRecord (..), recordReading)
+import Output.Domain.StorySession
+    ( PersistedStory (..), finishReading, saveStory, unStoryLibrary )
+import Output.Domain.GradedStory (readingActivityEntry)
 import Output.Repository.LearnedWords (saveLearnedWord, saveKrdictWord, newExtractedWords)
 import Output.Repository.Class (markLevelCompleted, saveVocabState, logActivity, getAllActivities)
 import Output.Algorithm.SRS (Quality(..), SRSAlgorithm(..), ratingToQuality)
@@ -65,7 +73,7 @@ import Output.Algorithm.SessionPlan
     , defaultNewCardCap
     )
 import Output.LLM.Client (streamOllama, ollamaFromSettings, OllamaMessage(..))
-import Output.LLM.Agent (AgentTask(..), agentSystemPrompt, parseAssessmentLevel)
+import Output.LLM.Agent (AgentTask(..), agentSystemPrompt, generateStoryPrompt, parseAssessmentLevel)
 import Output.LLM.Persona (Persona(..))
 import Output.LLM.Extractor (ExtractedWord(..), extractVocabFromConversation, isSpokenOccasion)
 import Output.LLM.Summarizer (summarizeSession)
@@ -97,6 +105,7 @@ handleEvent chan ev = do
         LookupScreen            -> handleLookupEvent chan ev
         VocabularyScreen        -> handleVocabularyEvent chan ev
         VocabWordScreen         -> handleWordDefEvent ev
+        StoryScreen             -> handleStoryEvent chan ev
 
 -- | Append an incoming session note to the student profile (disk + in-memory).
 -- The note log is append-only so no past observations are ever lost.
@@ -150,9 +159,9 @@ handleMenuEvent _    (VtyEvent (V.EvKey V.KUp [])) =
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'k') [])) =
     modify $ \s -> s { asMenuIndex = max 0 (asMenuIndex s - 1) }
 handleMenuEvent _    (VtyEvent (V.EvKey V.KDown [])) =
-    modify $ \s -> s { asMenuIndex = min 17 (asMenuIndex s + 1) }
+    modify $ \s -> s { asMenuIndex = min 19 (asMenuIndex s + 1) }
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'j') [])) =
-    modify $ \s -> s { asMenuIndex = min 17 (asMenuIndex s + 1) }
+    modify $ \s -> s { asMenuIndex = min 19 (asMenuIndex s + 1) }
 handleMenuEvent chan (VtyEvent (V.EvKey V.KEnter [])) = do
     s <- get
     case asMenuIndex s of
@@ -162,25 +171,26 @@ handleMenuEvent chan (VtyEvent (V.EvKey V.KEnter [])) = do
         2 -> startLLMLesson chan GenerateVocabulary
         3 -> startLLMLesson chan GenerateSentences
         4 -> startLLMLesson chan TeachGrammar
-        -- Daily session + drills (5-11)
-        5 -> startTodaySession
-        6 -> startDueCardReview
-        7 -> startTypingPractice
-        8 -> startDrill TypingMode
-        9 -> startDrill ReadingMode
-        10 -> startDrill WritingMode
-        11 -> startDrill DefinitionRecallMode
-        -- Lookup / vocabulary / progress / stats (12-15)
-        12 -> startLookup
-        13 -> modify $ \st -> st { asScreen = VocabularyScreen }
-        14 -> modify $ \st -> st { asScreen = ProgressScreen }
-        15 -> do
+        5 -> startStoryScreen chan
+        -- Daily session + drills (6-12)
+        6 -> startTodaySession
+        7 -> startDueCardReview
+        8 -> startTypingPractice
+        9 -> startDrill TypingMode
+        10 -> startDrill ReadingMode
+        11 -> startDrill WritingMode
+        12 -> startDrill DefinitionRecallMode
+        -- Lookup / vocabulary / progress / stats (13-16)
+        13 -> startLookup
+        14 -> modify $ \st -> st { asScreen = VocabularyScreen }
+        15 -> modify $ \st -> st { asScreen = ProgressScreen }
+        16 -> do
             freshActivities <- liftIO $ runJsonRepository getAllActivities
             modify $ \st -> st { asScreen = StatsScreen, asActivities = freshActivities, asStatsSelectedDay = 0 }
-        -- Settings / help / quit (16-18)
-        16 -> modify $ \st -> st { asScreen = SettingsScreen }
-        17 -> modify $ \st -> st { asScreen = HelpScreen }
-        18 -> modify $ \st -> st { asScreen = QuitConfirmScreen }
+        -- Settings / help / quit (17-19)
+        17 -> modify $ \st -> st { asScreen = SettingsScreen }
+        18 -> modify $ \st -> st { asScreen = HelpScreen }
+        19 -> modify $ \st -> st { asScreen = QuitConfirmScreen }
         _ -> pure ()
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar '?') [])) =
     modify $ \s -> s { asScreen = HelpScreen }
@@ -1569,6 +1579,143 @@ endTypingPractice = do
                     }
                 , asMessage = Just msg
                 }
+
+-- ---------------------------------------------------------------------------
+-- Story screen (graded stories: generate, read, read again, trend)
+-- ---------------------------------------------------------------------------
+
+-- | Open the story screen: load the library and reading log from disk. With
+-- no stories yet, kick off generation; otherwise open the newest story and
+-- start the reading timer.
+startStoryScreen :: BChan AppEvent -> EventM Name AppState ()
+startStoryScreen chan = do
+    s <- get
+    (lib, readings) <- liftIO $ (,) <$> loadStoryLibrary <*> loadStoryReadings
+    now <- liftIO $ utcToLocalTime utc <$> getCurrentTime
+    let stories = Map.elems (unStoryLibrary lib)
+    case stories of
+        [] -> do
+            put s { asScreen = StoryScreen
+                  , asStory = Just initialStoryState
+                      { ssLibrary = lib, ssReadings = readings, ssGenerating = True }
+                  , asMessage = Nothing }
+            generateStory chan
+        _  -> do
+            let newest = maximumBy (comparing psCreatedAt) stories
+            put s { asScreen = StoryScreen
+                  , asStory = Just initialStoryState
+                      { ssLibrary = lib
+                      , ssReadings = readings
+                      , ssCurrent = Just newest
+                      , ssStartedAt = Just now   -- timer starts on open
+                      }
+                  , asMessage = Nothing }
+
+-- | Fork an Ollama call that writes a graded story seeded with the learner's
+-- known vocabulary. Tokens stream back via LLMToken; completion via
+-- LLMStreamDone.
+generateStory :: BChan AppEvent -> EventM Name AppState ()
+generateStory chan = do
+    s <- get
+    let settings  = asSettings s
+        level     = fromMaybe 1 (settingsKoreanLevel settings)
+        persona   = Persona { personaName  = settingsPersonaName  settings
+                            , personaStyle = settingsPersonaStyle settings }
+        learned   = take 40 $ map korean
+            [ c | c <- asVocabCards s, Map.member (vocabId c) (asVocabStates s) ]
+        knownWords = if null learned then take 20 (map korean (asVocabCards s)) else learned
+        brief     = studentBrief s
+        sysPrompt = generateStoryPrompt persona (settingsLanguage settings) level knownWords brief
+        cfg       = ollamaFromSettings settings
+    liftIO $ void $ forkIO $ do
+        result <- streamOllama cfg sysPrompt
+            [OllamaMessage { role = "user", content = "[Begin story]" }]
+            (\tok -> writeBChan chan (LLMToken tok))
+        case result of
+            Left err   -> writeBChan chan (LLMStreamError err)
+            Right full -> writeBChan chan (LLMStreamDone full)
+
+-- | Log the in-flight reading (if the timer is running): append a
+-- ReadingRecord to the per-story log (persisted) and a Reading activity.
+finishCurrentReading :: EventM Name AppState ()
+finishCurrentReading = do
+    s <- get
+    now <- liftIO $ utcToLocalTime utc <$> getCurrentTime
+    case asStory s of
+        Just st
+            | Just startedAt <- ssStartedAt st
+            , Just story    <- ssCurrent st -> do
+                let record   = finishReading (psStoryId story) startedAt now (psText story)
+                    readings' = recordReading record (ssReadings st)
+                liftIO $ saveStoryReadings readings'
+                liftIO $ runJsonRepository $ logActivity
+                    (readingActivityEntry now (rrDurationSecs record) (rrCharCount record))
+                modify $ \s' -> s' { asStory = fmap
+                    (\st' -> st' { ssReadings = readings', ssStartedAt = Nothing })
+                    (asStory s') }
+            | otherwise -> pure ()
+        Nothing -> pure ()
+
+-- | Handle events on the story screen.
+handleStoryEvent :: BChan AppEvent -> BrickEvent Name AppEvent -> EventM Name AppState ()
+-- Async generation events
+handleStoryEvent _ (AppEvent (LLMToken tok)) = modify $ \s -> case asStory s of
+    Just st | ssGenerating st -> s { asStory = Just st { ssPartial = ssPartial st <> tok } }
+    _ -> s
+handleStoryEvent _ (AppEvent (LLMStreamDone full)) = do
+    s <- get
+    now <- liftIO $ utcToLocalTime utc <$> getCurrentTime
+    case asStory s of
+        Nothing -> pure ()
+        Just st -> do
+            let sid   = StoryId $ "story-" <> T.pack (formatTime defaultTimeLocale "%Y%m%d-%H%M%S" now)
+                story = PersistedStory { psStoryId = sid, psText = full, psCreatedAt = now }
+                lib'  = saveStory story (ssLibrary st)
+            liftIO $ saveStoryLibrary lib'
+            modify $ \s' -> s' { asStory = fmap (\st' -> st'
+                { ssLibrary = lib'
+                , ssCurrent = Just story
+                , ssStartedAt = Just now   -- timer starts when the story opens
+                , ssGenerating = False
+                , ssPartial = ""
+                , ssScroll = 0
+                , ssError = Nothing
+                }) (asStory s') }
+handleStoryEvent _ (AppEvent (LLMStreamError err)) = modify $ \s -> case asStory s of
+    Just st -> s { asStory = Just st { ssGenerating = False, ssError = Just err } }
+    Nothing -> s
+-- Keys
+handleStoryEvent chan (VtyEvent (V.EvKey V.KEsc [])) = do
+    finishCurrentReading   -- log the reading on exit
+    modify $ \s -> s { asScreen = MainMenuScreen, asStory = Nothing }
+handleStoryEvent chan (VtyEvent (V.EvKey V.KEnter [])) = readAgainStory
+handleStoryEvent _    (VtyEvent (V.EvKey (V.KChar 'r') [])) = readAgainStory
+handleStoryEvent chan (VtyEvent (V.EvKey (V.KChar 'g') [])) = do
+    modify $ \s -> s { asStory = fmap (\st -> st
+        { ssGenerating = True, ssPartial = "", ssError = Nothing }) (asStory s) }
+    generateStory chan
+handleStoryEvent _ (VtyEvent (V.EvKey (V.KChar 'j') [])) = scrollStory 1
+handleStoryEvent _ (VtyEvent (V.EvKey V.KDown []))       = scrollStory 1
+handleStoryEvent _ (VtyEvent (V.EvKey (V.KChar 'k') [])) = scrollStory (-1)
+handleStoryEvent _ (VtyEvent (V.EvKey V.KUp []))         = scrollStory (-1)
+handleStoryEvent _ _ = pure ()
+
+-- | "Read again": log the reading that just finished, then restart the
+-- timer on the same story.
+readAgainStory :: EventM Name AppState ()
+readAgainStory = do
+    finishCurrentReading
+    s <- get
+    now <- liftIO $ utcToLocalTime utc <$> getCurrentTime
+    case asStory s of
+        Just st | isJust (ssCurrent st) ->
+            modify $ \s' -> s' { asStory = fmap (\st' -> st'
+                { ssStartedAt = Just now, ssScroll = 0 }) (asStory s') }
+        _ -> pure ()
+
+scrollStory :: Int -> EventM Name AppState ()
+scrollStory n = modify $ \s -> s { asStory = fmap (\st -> st
+    { ssScroll = max 0 (ssScroll st + n) }) (asStory s) }
 
 -- ---------------------------------------------------------------------------
 -- Helpers

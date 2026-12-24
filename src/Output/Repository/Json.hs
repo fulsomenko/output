@@ -16,6 +16,11 @@ module Output.Repository.Json
     , appendSessionNote
     , loadWordDefinitions
     , saveWordDefinition
+
+    , loadStoryLibrary
+    , saveStoryLibrary
+    , loadStoryReadings
+    , saveStoryReadings
     ) where
 
 import Data.Aeson (decode, encode)
@@ -42,6 +47,8 @@ import Output.Domain.Activity (ActivityEntry(..))
 import Output.Domain.Progress (emptyUserProgress)
 import Output.Domain.Settings (AppSettings, defaultSettings)
 import Output.Domain.StudentProfile (StudentProfile(..), SessionNote(..))
+import Output.Domain.StorySession (StoryLibrary, emptyStoryLibrary)
+import Output.Domain.Reading (StoryReadings, emptyReadings)
 import Output.Repository.Class
     ( ActivityRepository(..)
     , VocabularyRepository(..)
@@ -287,4 +294,38 @@ saveWordDefinition word def = do
     defs <- loadWordDefinitions
     createDirectoryIfMissing True "data/user-data"
     BL.writeFile "data/user-data/word-definitions.json" (encode (toList (insert word def defs)))
+
+-- | Load the persisted story library (story text for re-reads).
+loadStoryLibrary :: IO StoryLibrary
+loadStoryLibrary = do
+    let filePath = "data/user-data/stories.json"
+    exists <- doesFileExist filePath
+    if not exists
+        then pure emptyStoryLibrary
+        else do
+            content <- BL.readFile filePath
+            pure $ maybe emptyStoryLibrary id (decode content)
+
+-- | Persist the story library to disk.
+saveStoryLibrary :: StoryLibrary -> IO ()
+saveStoryLibrary lib = do
+    createDirectoryIfMissing True "data/user-data"
+    BL.writeFile "data/user-data/stories.json" (encode lib)
+
+-- | Load the per-story reading log (repeated readings + chars/min history).
+loadStoryReadings :: IO StoryReadings
+loadStoryReadings = do
+    let filePath = "data/user-data/story-readings.json"
+    exists <- doesFileExist filePath
+    if not exists
+        then pure emptyReadings
+        else do
+            content <- BL.readFile filePath
+            pure $ maybe emptyReadings id (decode content)
+
+-- | Persist the reading log to disk.
+saveStoryReadings :: StoryReadings -> IO ()
+saveStoryReadings log0 = do
+    createDirectoryIfMissing True "data/user-data"
+    BL.writeFile "data/user-data/story-readings.json" (encode log0)
 

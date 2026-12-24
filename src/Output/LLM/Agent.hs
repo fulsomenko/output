@@ -6,6 +6,7 @@ module Output.LLM.Agent
     , taskLabel
     , taskMenuDesc
     , agentSystemPrompt
+    , generateStoryPrompt
     , parseAssessmentLevel
     ) where
 
@@ -15,6 +16,7 @@ import qualified Data.Text as T
 import Data.Maybe (listToMaybe)
 import GHC.Generics (Generic)
 
+import Output.Domain.GradedStory (storyPrompt)
 import Output.Domain.Settings (Language(..), showLanguage)
 import Output.LLM.Persona (Persona(..))
 
@@ -25,6 +27,7 @@ data AgentTask
     | GenerateVocabulary   -- Teach new vocabulary for current level
     | GenerateSentences    -- Generate practice sentences
     | TeachGrammar         -- Explain a grammar point
+    | GenerateStory        -- Write a graded story seeded with known vocab
     deriving (Show, Eq, Ord, Generic)
 
 instance FromJSON AgentTask
@@ -36,6 +39,7 @@ taskLabel HaveConversation   = "AI: Conversation"
 taskLabel GenerateVocabulary = "AI: Vocabulary"
 taskLabel GenerateSentences  = "AI: Sentences"
 taskLabel TeachGrammar       = "AI: Grammar"
+taskLabel GenerateStory      = "AI: Story"
 
 taskMenuDesc :: AgentTask -> Text
 taskMenuDesc AssessLevel        = "Let AI determine your TOPIK level"
@@ -43,6 +47,7 @@ taskMenuDesc HaveConversation   = "Practice conversation at your level"
 taskMenuDesc GenerateVocabulary = "AI teaches new vocabulary for your level"
 taskMenuDesc GenerateSentences  = "AI generates practice sentences"
 taskMenuDesc TeachGrammar       = "AI explains a Korean grammar point"
+taskMenuDesc GenerateStory      = "AI writes a graded story with words you know"
 
 -- | Generate the system prompt for a given persona, task, language, and level.
 -- mBrief is a pre-computed student brief (quantitative stats + AI summary) that
@@ -160,6 +165,21 @@ agentSystemPrompt persona task lang level mBrief = T.unlines $
             , "EXAMPLE: [another example sentence]"
             , "EXAMPLE: [a third example sentence]"
             ]
+        GenerateStory ->
+            [ "Task: Write a short Korean story for the student."
+            , "The student is at TOPIK level " <> levelStr <> " and speaks " <> langName <> "."
+            , "- Use the seeded vocabulary list at the end of this prompt."
+            , "- Aim for ~98% of the story's words to come from that list or be very common."
+            , "- 6-10 sentences, simple and natural. No title, no translation, no romanization."
+            , "- Output ONLY the story text — the app reads it directly."
+            ]
+
+-- | System prompt for a graded-story lesson: the standard agent prompt for
+-- 'GenerateStory' plus the known-vocab seed (comprehensible-input coverage).
+generateStoryPrompt :: Persona -> Language -> Int -> [Text] -> Maybe Text -> Text
+generateStoryPrompt persona lang level knownWords mBrief =
+    agentSystemPrompt persona GenerateStory lang level mBrief
+        <> "\n" <> storyPrompt knownWords
 
 -- | Parse an assessment result from an AI response.
 -- Looks for "ASSESSMENT COMPLETE: TOPIK Level N" and extracts N.

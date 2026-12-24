@@ -49,6 +49,9 @@ module Output.TUI.Types
     , wordDefSenses
     , moveDefCursor
     , saveDefHighlighted
+      -- * Story Screen
+    , StoryState(..)
+    , initialStoryState
       -- * Application State
     , AppState(..)
     , AppEvent(..)
@@ -85,6 +88,8 @@ import Output.Domain.TypingLevel (TypingLevel)
 import Output.Domain.TypingWord (TypingWord)
 import Output.Domain.TypingExercise (TypingExerciseType, TypingPrompt, CharStatus)
 import Output.Domain.Settings (AppSettings, defaultSettings)
+import Output.Domain.Reading (StoryReadings, emptyReadings)
+import Output.Domain.StorySession (StoryLibrary, PersistedStory (..), emptyStoryLibrary)
 import Output.Dict.Krdict
     ( KrdictWord (..)
     , KrdictSense (..)
@@ -109,6 +114,7 @@ data Name
     | LookupViewport
     | VocabularyViewport
     | VocabWordViewport
+    | StoryViewport
     deriving (Show, Eq, Ord)
 
 -- | Application screens
@@ -128,6 +134,7 @@ data Screen
     | LookupScreen
     | VocabularyScreen
     | VocabWordScreen
+    | StoryScreen
     deriving (Show, Eq)
 
 -- | Mode of the drill exercise
@@ -499,6 +506,32 @@ saveDefHighlighted s
     rs = wordDefSenses s
     n  = length rs
 
+-- | Graded-story reading session: the story library, the reading log, the
+-- story currently on screen, and the reading timer (starts on open, stops
+-- on exit or "read again").
+data StoryState = StoryState
+    { ssLibrary    :: StoryLibrary          -- persisted story texts
+    , ssReadings   :: StoryReadings         -- per-story reading log
+    , ssCurrent    :: Maybe PersistedStory  -- story on screen (Nothing = none yet)
+    , ssStartedAt  :: Maybe LocalTime       -- timer start; Nothing = not reading
+    , ssScroll     :: Int                   -- viewport scroll offset
+    , ssGenerating :: Bool                  -- True while the AI writes a new story
+    , ssPartial    :: Text                  -- partial story text while streaming
+    , ssError      :: Maybe Text            -- last generation error
+    } deriving (Show, Eq)
+
+initialStoryState :: StoryState
+initialStoryState = StoryState
+    { ssLibrary    = emptyStoryLibrary
+    , ssReadings   = emptyReadings
+    , ssCurrent    = Nothing
+    , ssStartedAt  = Nothing
+    , ssScroll     = 0
+    , ssGenerating = False
+    , ssPartial    = ""
+    , ssError      = Nothing
+    }
+
 -- | Custom events for the application
 data AppEvent
     = Tick
@@ -541,6 +574,7 @@ data AppState = AppState
     , asLookup :: Maybe LookupState                      -- Active dictionary lookup session
     , asVocabWord :: Maybe WordDefState                  -- Active vocabulary word-definition view
     , asWordDefs :: Map Text WordDefinition              -- Saved definitions per word
+    , asStory :: Maybe StoryState                        -- Active graded-story reading session
     } deriving (Show, Eq)
 
 -- | Initial application state
@@ -574,6 +608,7 @@ initialAppState = AppState
     , asLookup         = Nothing
     , asVocabWord      = Nothing
     , asWordDefs       = Map.empty
+    , asStory          = Nothing
     }
 
 -- | Attribute names for styling
