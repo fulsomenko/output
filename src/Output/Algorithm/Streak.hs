@@ -32,15 +32,21 @@ dedup :: Eq a => [a] -> [a]
 dedup [] = []
 dedup (x:xs) = x : dedup (dropWhile (== x) xs)
 
--- | Count consecutive days from a list of sorted dates
+-- | Count consecutive days from a list of dates, newest first.
+--
+-- The chain normally starts today, but a user who practiced yesterday and
+-- not yet today still has an unbroken streak: in that case counting starts
+-- from yesterday. A genuine gap of two or more days resets the streak.
 countConsecutiveDays :: LocalTime -> [(Integer, Int, Int)] -> Int
-countConsecutiveDays currentDate dates
-    | null dates = 0
-    | otherwise =
-        let (cy, cm, cd) = extractDate currentDate
-            expectedDate = (cy, cm, cd)
-        in countConsec expectedDate dates 0
+countConsecutiveDays currentDate dates = case dates of
+    [] -> 0
+    (newest:_)
+        | newest == today     -> countConsec today dates 0
+        | newest == yesterday -> countConsec yesterday dates 0
+        | otherwise           -> 0
   where
+    today = extractDate currentDate
+    yesterday = prevDay today
     countConsec _ [] count = count
     countConsec expected (d:ds) count
         | d == expected = countConsec (prevDay expected) ds (count + 1)

@@ -54,6 +54,29 @@ spec = do
             let act3 = makeActivity (makeLocalTime 2024 11 2)
             calculateStreak now [act1, act2, act3] `shouldBe` 2
 
+        it "counts the chain when the newest activity is yesterday (no activity today)" $ do
+            let now = makeLocalTime 2024 11 4
+            let act1 = makeActivity (makeLocalTime 2024 11 3)
+            let act2 = makeActivity (makeLocalTime 2024 11 2)
+            calculateStreak now [act1, act2] `shouldBe` 2
+
+        it "counts a single yesterday-only activity as streak of 1" $ do
+            let now = makeLocalTime 2024 11 4
+            let act1 = makeActivity (makeLocalTime 2024 11 3)
+            calculateStreak now [act1] `shouldBe` 1
+
+        it "resets the streak when yesterday is also missing (gap of 2+)" $ do
+            let now = makeLocalTime 2024 11 5
+            let act1 = makeActivity (makeLocalTime 2024 11 3)
+            let act2 = makeActivity (makeLocalTime 2024 11 2)
+            calculateStreak now [act1, act2] `shouldBe` 0
+
+        it "counts from yesterday when today and yesterday are present" $ do
+            let now = makeLocalTime 2024 11 4
+            let act1 = makeActivity (makeLocalTime 2024 11 4)
+            let act2 = makeActivity (makeLocalTime 2024 11 3)
+            calculateStreak now [act1, act2] `shouldBe` 2
+
 -- Helper functions
 makeLocalTime :: Int -> Int -> Int -> LocalTime
 makeLocalTime y m d = LocalTime
