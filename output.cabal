@@ -35,7 +35,7 @@ library
         Output.Repository.Memory
         Output.Algorithm.SRS
         Output.Algorithm.SpacedRepetition
-        Output.Algorithm.ExerciseGen
+        Output.Algorithm.SessionPlan
         Output.Algorithm.Streak
         Output.Dict.Krdict
         Output.Dict.Suggest
@@ -102,6 +102,7 @@ test-suite output-test
         Output.Algorithm.SpacedRepetitionSpec
         Output.Algorithm.StreakSpec
         Output.Algorithm.SRSSpec
+        Output.Algorithm.SessionPlanSpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec
