@@ -40,6 +40,7 @@ module Output.Dict.Krdict
     , krdictToCard
     , buildCard
     , enrichCardWith
+    , krdictEnrichFields
     , englishTranslation
     , englishTranslations
     , displayWordEntry

@@ -5,9 +5,12 @@ module Output.CLI
     ) where
 
 import System.Environment (getArgs, lookupEnv)
-import Data.Maybe (isJust)
+import Data.Maybe (isJust, listToMaybe)
 import Data.Time (getCurrentTime, utcToLocalTime, utc)
 import qualified Data.Map as Map
+import qualified Data.Aeson (encode)
+import qualified Data.ByteString.Lazy as BL
+import System.Directory (createDirectoryIfMissing, renameFile)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
@@ -25,8 +28,14 @@ import Output.Dict.Krdict
     , krdictLookup
 
     )
-import Output.Repository.Json (runJsonRepository)
+import Output.Repository.Json (runJsonRepository, loadLearnedWords)
 import Output.Repository.LearnedWords (saveKrdictWord)
+import Output.Repository.EnrichWords
+    ( needsEnrichment
+    , enrichFold
+    , EnrichOutcome(..)
+    , outcomeCard
+    )
 import Output.Repository.Class
 
 -- | Run the CLI application
@@ -44,6 +53,7 @@ runCLI = do
             Just level -> startDrill (Just level)
             Nothing -> putStrLn $ "Invalid level: " ++ levelStr ++ ". Use 1-6."
         ["lookup", wordStr] -> lookupWord wordStr
+        ["enrich-words"] -> enrichWords
         _ -> putStrLn "Unknown command. Try 'output help'"
 
 -- | Parse a TOPIK level from string
@@ -75,6 +85,7 @@ printHelp = putStr $ unlines
     , "  drill             Start an interactive drill session"
     , "  drill <level>     Drill for specific TOPIK level (1-6)"
     , "  lookup <word>     Look up a word in the KRDICT dictionary"
+    , "  enrich-words      Backfill hollow learned cards from KRDICT (cache-first)"
     , "  help              Show this help message"
     , "  version           Show version"
     , ""
@@ -209,6 +220,58 @@ lookupWord wordStr = do
                         else TIO.putStrLn $ "\nAdded " <> T.pack (show added)
                             <> " word(s) to your learned words at TOPIK level "
                             <> T.pack (show (fromEnum level + 1)) <> "."
+
+-- | Backfill hollow learned-word cards from KRDICT (cache-first). Reads
+-- data/user-data/learned-words.json, enriches cards missing a gloss or a
+-- Korean definition, rewrites atomically (temp file + rename), and prints
+-- enriched/skipped/failed counts. Failures are reported, never fatal.
+enrichWords :: IO ()
+enrichWords = do
+    mKey <- lookupEnv "KRDICT_API_KEY"
+    cards <- loadLearnedWords
+    if null cards
+        then TIO.putStrLn "No learned words to enrich."
+        else do
+            let hollowCount = length (filter needsEnrichment cards)
+            TIO.putStrLn $ "Checking " <> T.pack (show hollowCount)
+                <> " hollow card(s) against KRDICT ..."
+            outcomes <- enrichFold (mkKrdictFetch mKey) cards
+            writeLearnedWordsAtomic (map outcomeCard outcomes)
+            let enriched = length [ () | Enriched _ <- outcomes ]
+                skipped  = length [ () | SkippedEnrichment _ <- outcomes ]
+                failed   = length [ () | EnrichmentFailed _ _ <- outcomes ]
+            mapM_ reportFailure [ o | o@(EnrichmentFailed _ _) <- outcomes ]
+            TIO.putStrLn $ "Enriched " <> T.pack (show enriched)
+                <> ", skipped " <> T.pack (show skipped)
+                <> ", failed " <> T.pack (show failed) <> "."
+  where
+    reportFailure (EnrichmentFailed msg c) =
+        TIO.putStrLn $ "  failed: " <> korean c <> " — " <> msg
+    reportFailure _ = pure ()
+
+-- | Cache-first KRDICT fetch for the enrich fold: 'Left' on a transport or
+-- config error, 'Right Nothing' when the dictionary has no entry, 'Right
+-- (Just w)' with the best matching word entry (exact headword preferred).
+mkKrdictFetch :: Maybe String -> Text -> IO (Either Text (Maybe KrdictWord))
+mkKrdictFetch Nothing _ = pure (Left "KRDICT_API_KEY is not set")
+mkKrdictFetch (Just key) word = do
+    result <- lookupCached (T.pack key) word
+    pure $ case result of
+        Left err -> Left (krdictErrorText err)
+        Right ws -> Right (pickBest word ws)
+  where
+    pickBest w ws = case filter ((== w) . kwWord) ws of
+        (x:_) -> Just x
+        []    -> listToMaybe ws
+
+-- | Atomic rewrite: write a temp file, then rename into place.
+writeLearnedWordsAtomic :: [VocabularyCard] -> IO ()
+writeLearnedWordsAtomic cards = do
+    createDirectoryIfMissing True "data/user-data"
+    let path = "data/user-data/learned-words.json"
+        tmp  = path <> ".tmp"
+    BL.writeFile tmp (Data.Aeson.encode cards)
+    renameFile tmp path
 
 -- | Render one KRDICT word entry: headword, part of speech, level, then each sense.
 displayWord :: KrdictWord -> IO ()
