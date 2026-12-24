@@ -22,6 +22,7 @@ import qualified Output.Domain.GrammarCardSpec as GrammarCard
 import qualified Output.Domain.HeatmapSpec as Heatmap
 import qualified Output.Domain.RanksSpec as Ranks
 import qualified Output.Domain.GradedStorySpec as GradedStory
+import qualified Output.Domain.ReadingSpec as Reading
 import qualified Output.Dict.KrdictSpec as Krdict
 import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
@@ -49,6 +50,7 @@ main = hspec $ do
     describe "Heatmap" Heatmap.spec
     describe "Ranks" Ranks.spec
     describe "GradedStory" GradedStory.spec
+    describe "Reading" Reading.spec
     describe "Krdict" Krdict.spec
     describe "Suggest" Suggest.spec
     describe "Lookup" Lookup.spec
