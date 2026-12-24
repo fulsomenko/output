@@ -49,6 +49,7 @@ library
         Output.Dict.Suggest
         Output.LLM.Client
         Output.LLM.Generator
+        Output.Domain.ClozeDrill
         Output.LLM.Persona
         Output.LLM.Agent
         Output.LLM.Extractor
@@ -125,6 +126,7 @@ test-suite output-test
         Output.Repository.LearnedWordsSpec
         Output.Repository.EnrichWordsSpec
         Output.LLM.GeneratorSpec
+        Output.Domain.ClozeDrillSpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec
