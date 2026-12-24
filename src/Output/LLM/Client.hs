@@ -7,6 +7,7 @@ module Output.LLM.Client
     , OllamaConfig(..)
     , ollamaFromSettings
     , callOllama
+    , callOllamaJson
     , streamOllama
     ) where
 
@@ -47,9 +48,15 @@ data OllamaRequest = OllamaRequest
     { model    :: Text
     , messages :: [OllamaMessage]
     , stream   :: Bool
+    , format   :: Maybe Text   -- ^ 'Just' "json" forces JSON output
     } deriving (Generic)
 
-instance ToJSON OllamaRequest
+instance ToJSON OllamaRequest where
+    toJSON r = object $
+        [ "model"    .= model r
+        , "messages" .= messages r
+        , "stream"   .= stream r
+        ] ++ [ "format" .= format r | Just f <- [format r] ]
 
 newtype OllamaResponse = OllamaResponse
     { message :: OllamaMessage
@@ -91,6 +98,7 @@ streamOllama cfg sysPrompt msgs onToken = do
                 { model    = ollamaModel cfg
                 , messages = allMsgs
                 , stream   = True
+                , format   = Nothing
                 })
         req <- parseRequest url
         let req' = req
@@ -141,7 +149,15 @@ streamOllama cfg sysPrompt msgs onToken = do
 -- | Send a chat request to Ollama. System prompt is prepended as a system message.
 -- Returns Left with error description on failure.
 callOllama :: OllamaConfig -> Text -> [OllamaMessage] -> IO (Either Text Text)
-callOllama cfg sysPrompt msgs = do
+callOllama = callOllamaWith Nothing
+
+-- | Non-streaming chat call that forces JSON output (@format: json@), so the
+-- model returns parseable JSON rather than prose.
+callOllamaJson :: OllamaConfig -> Text -> [OllamaMessage] -> IO (Either Text Text)
+callOllamaJson = callOllamaWith (Just "json")
+
+callOllamaWith :: Maybe Text -> OllamaConfig -> Text -> [OllamaMessage] -> IO (Either Text Text)
+callOllamaWith fmt cfg sysPrompt msgs = do
     result <- try go
     case result of
         Left (ex :: SomeException) ->
@@ -156,6 +172,7 @@ callOllama cfg sysPrompt msgs = do
                 { model    = ollamaModel cfg
                 , messages = allMsgs
                 , stream   = False
+                , format   = fmt
                 })
         req <- parseRequest url
         let req' = req

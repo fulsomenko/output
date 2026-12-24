@@ -48,6 +48,7 @@ library
         Output.Dict.Krdict
         Output.Dict.Suggest
         Output.LLM.Client
+        Output.LLM.Generator
         Output.LLM.Persona
         Output.LLM.Agent
         Output.LLM.Extractor
@@ -123,6 +124,7 @@ test-suite output-test
         Output.Dict.CacheSpec
         Output.Repository.LearnedWordsSpec
         Output.Repository.EnrichWordsSpec
+        Output.LLM.GeneratorSpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec
