@@ -152,6 +152,13 @@ agentSystemPrompt persona task lang level mBrief = T.unlines $
             , "  5. A practice sentence for the student to complete (in Korean)"
             , "- After the student responds to your practice exercise, give feedback"
             , "- Begin by greeting the student in Korean and announcing the grammar topic"
+            , ""
+            , "Finally, output a structured grammar card block for SRS review (parsed automatically):"
+            , "PATTERN: [the grammar pattern]"
+            , "EXPLANATION: [one-sentence explanation in the student's language]"
+            , "EXAMPLE: [an example sentence using the pattern]"
+            , "EXAMPLE: [another example sentence]"
+            , "EXAMPLE: [a third example sentence]"
             ]
 
 -- | Parse an assessment result from an AI response.
