@@ -98,6 +98,32 @@ spec = describe "planSession" $ do
       it "returns no prompts for an empty plan" $
         planToPrompts (SessionPlan []) Map.empty `shouldBe` []
 
+    describe "aboutToForget" $ do
+      it "orders uncovered due cards by soonest lapse first" $ do
+        let s1 = state 1 (shiftDay (-2)) Learning
+            s2 = state 2 (shiftDay (-1)) Learning
+            s3 = state 3 dueDay Learning
+        map vstVocabId (aboutToForget dueDay [s3, s1, s2] [])
+          `shouldBe` [VocabularyId 1, VocabularyId 2, VocabularyId 3]
+
+      it "returns nothing when no cards are due" $
+        aboutToForget dueDay [state 1 (shiftDay 5) Learning] [] `shouldBe` []
+
+      it "returns nothing when every due card was covered" $
+        aboutToForget dueDay [state 1 (shiftDay (-1)) Learning] [VocabularyId 1]
+          `shouldBe` []
+
+      it "excludes cards covered in the session" $
+        map vstVocabId (aboutToForget dueDay [state 1 (shiftDay (-2)) Learning
+                                             , state 2 (shiftDay (-1)) Learning]
+                                      [VocabularyId 1])
+          `shouldBe` [VocabularyId 2]
+
+      it "excludes cards not yet due" $
+        map vstVocabId (aboutToForget dueDay [state 1 (shiftDay (-1)) Learning
+                                             , state 2 (shiftDay 3) Learning] [])
+          `shouldBe` [VocabularyId 1]
+
  where
   cfg = SessionConfig
       { scToday = dueDay

@@ -59,6 +59,7 @@ import Output.Algorithm.SessionPlan
     ( SessionConfig(..)
     , planSession
     , planToPrompts
+    , aboutToForget
     , defaultSessionCap
     , defaultNewCardCap
     )
@@ -142,6 +143,7 @@ handleMenuEvent _    (VtyEvent (V.EvKey V.KEsc [])) =
     modify $ \s -> s { asScreen = QuitConfirmScreen }
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'q') [])) =
     modify $ \s -> s { asScreen = QuitConfirmScreen }
+handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'r') [])) = startReviewAboutToForget
 handleMenuEvent _    (VtyEvent (V.EvKey V.KUp [])) =
     modify $ \s -> s { asMenuIndex = max 0 (asMenuIndex s - 1) }
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'k') [])) =
@@ -428,21 +430,57 @@ advanceDrill = do
                             }
                         }
 
--- | End drill session and return to menu
+-- | End drill session and return to menu. Computes the "about to forget"
+-- words (due cards the session did not cover) and offers to review them.
 endDrill :: EventM Name AppState ()
 endDrill = do
     s <- get
-    let msg = case asDrill s of
-            Nothing -> Nothing
-            Just drill -> Just $ "Session complete! Score: "
-                <> T.pack (show $ dsCorrectCount drill)
-                <> "/"
-                <> T.pack (show $ dsTotalCount drill)
+    utcNow <- liftIO getCurrentTime
+    let now = utcToLocalTime utc utcNow
+        cardMap = Map.fromList [(vocabId c, c) | c <- asVocabCards s]
+        wordText st = maybe "?" korean (Map.lookup (vstVocabId st) cardMap)
+        (msg, forgetIds) = case asDrill s of
+            Nothing -> (Nothing, [] :: [VocabularyId])
+            Just drill ->
+                let coveredIds = map epVocabId (dsExercises drill)
+                    forget = aboutToForget now (Map.elems (asVocabStates s)) coveredIds
+                    scoreMsg = "Session complete! Score: "
+                        <> T.pack (show $ dsCorrectCount drill)
+                        <> "/"
+                        <> T.pack (show $ dsTotalCount drill)
+                    msg'
+                        | null forget = Just scoreMsg
+                        | otherwise = Just $ scoreMsg
+                            <> ". About to forget: "
+                            <> T.intercalate ", " (map wordText forget)
+                            <> " — press 'r' to review them now."
+                in (msg', map vstVocabId forget)
     modify $ \st -> st
         { asScreen = MainMenuScreen
         , asDrill = Nothing
+        , asAboutToForget = forgetIds
         , asMessage = msg
         }
+
+-- | Review the words the last session was about to forget (due cards it did
+-- not cover). Started from the menu with 'r' after a session summary.
+startReviewAboutToForget :: EventM Name AppState ()
+startReviewAboutToForget = do
+    s <- get
+    let forgetIds = asAboutToForget s
+        cardMap = Map.fromList [(vocabId c, c) | c <- asVocabCards s]
+        cards = [c | vid <- forgetIds, Just c <- [Map.lookup vid cardMap]]
+    if null cards
+        then modify $ \st -> st { asMessage = Just "Nothing to review — you covered everything!" }
+        else do
+            utcNow <- liftIO getCurrentTime
+            let prompts = map (generateExercisePrompt Reading) cards
+                drill   = (initialDrillState ReadingMode prompts) { dsCardStartTime = Just utcNow }
+            modify $ \st -> st
+                { asScreen = DrillScreen
+                , asDrill  = Just drill
+                , asMessage = Nothing
+                }
 
 -- ---------------------------------------------------------------------------
 -- Dictionary lookup (KRDICT)

@@ -17,6 +17,7 @@ module Output.Algorithm.SessionPlan
     , spDueItems
     , spNewItems
     , planToPrompts
+    , aboutToForget
     ) where
 
 import Data.Aeson (FromJSON, ToJSON)
@@ -113,6 +114,19 @@ planToPrompts plan cardMap = mapMaybe toPrompt (spItems plan)
   where
     toPrompt item = generateExercisePrompt (piExerciseType item) <$>
                     Map.lookup (piVocabId item) cardMap
+
+-- | Words the student was about to forget: cards due for review (next review
+-- date on or before @now@) that were NOT covered by the session just ended,
+-- ordered by how soon they lapse (earliest next review date first). Empty
+-- when every due card was covered. This makes the invisible SRS mechanism
+-- tangible: the session covered up to its cap, and these are the due cards
+-- that slipped through.
+aboutToForget :: LocalTime -> [VocabularyState] -> [VocabularyId] -> [VocabularyState]
+aboutToForget now states coveredIds =
+    sortBy (comparing vstNextReviewDate)
+        [ s | s <- states
+            , vstNextReviewDate s <= now
+            , not (elem (vstVocabId s) coveredIds) ]
 
 -- | Cards that are due today, ordered by due date, then by mastery
 -- (lowest first), then by id for stability.

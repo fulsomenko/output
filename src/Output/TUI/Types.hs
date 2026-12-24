@@ -526,6 +526,7 @@ data AppState = AppState
     , asVocabStates :: Map VocabularyId VocabularyState  -- Live SRS states
     , asDueCards :: [VocabularyId]          -- Cards due for review
     , asSessionStats :: Maybe SessionStats  -- Today's session stats
+    , asAboutToForget :: [VocabularyId]     -- Due cards the last session did not cover
     , asDailyStreak :: Int                  -- Current streak in days
     , asStreakGrace :: Bool                 -- Streak survived a single missed day
     , asActivities :: [ActivityEntry]       -- Full activity log
@@ -557,6 +558,7 @@ initialAppState = AppState
     , asVocabStates = Map.empty
     , asDueCards = []
     , asSessionStats = Nothing
+    , asAboutToForget = []
     , asDailyStreak = 0
     , asStreakGrace = False
     , asActivities = []
