@@ -16,17 +16,23 @@ module Output.Algorithm.SessionPlan
     , planSession
     , spDueItems
     , spNewItems
+    , planToPrompts
     ) where
 
 import Data.Aeson (FromJSON, ToJSON)
 import Data.List (sortBy)
+import Data.Map (Map)
+import qualified Data.Map as Map
+import Data.Maybe (mapMaybe)
 import Data.Ord (comparing)
 import Data.Time (LocalTime)
 import GHC.Generics (Generic)
 
+import Output.Domain.Exercise (ExercisePrompt, generateExercisePrompt)
 import Output.Domain.Types
     ( ExerciseType(..)
     , MasteryLevel(..)
+    , VocabularyCard(..)
     , VocabularyId(..)
     , VocabularyState(..)
     )
@@ -97,6 +103,16 @@ planSession cfg states newCandidates =
         items    = [ PlannedItem vid src (exerciseAt i)
                   | (i, (vid, src)) <- zip [0 ..] ordered ]
     in SessionPlan items
+
+-- | Concretize a plan into drillable exercise prompts, preserving plan
+-- order. Cards missing from the map are skipped. This is the thin bridge the
+-- TUI uses: all selection happens in 'planSession'; this only maps planned
+-- items to prompts (no selection logic here).
+planToPrompts :: SessionPlan -> Map VocabularyId VocabularyCard -> [ExercisePrompt]
+planToPrompts plan cardMap = mapMaybe toPrompt (spItems plan)
+  where
+    toPrompt item = generateExercisePrompt (piExerciseType item) <$>
+                    Map.lookup (piVocabId item) cardMap
 
 -- | Cards that are due today, ordered by due date, then by mastery
 -- (lowest first), then by id for stability.

@@ -4,13 +4,18 @@ module Output.Algorithm.SessionPlanSpec (spec) where
 import Test.Hspec
 import Data.Time (fromGregorian, TimeOfDay(..), LocalTime(..), addDays)
 import Data.List (nub)
+import qualified Data.Map as Map
 
 import Output.Algorithm.SessionPlan
+import Output.Domain.Exercise (ExercisePrompt(..))
 import Output.Domain.Types
     ( VocabularyId(..)
     , VocabularyState(..)
     , MasteryLevel(..)
     , ExerciseType(..)
+    , VocabularyCard(..)
+    , WordClass(Noun)
+    , TOPIK_Level(One)
     )
 
 spec :: Spec
@@ -71,6 +76,28 @@ spec = describe "planSession" $ do
       let ids = map piVocabId (spItems plan)
       nub ids `shouldMatchList` ids
 
+    describe "planToPrompts" $ do
+      it "produces prompts in plan order with the plan's exercise types" $ do
+        let plan = SessionPlan
+                [ PlannedItem (VocabularyId 1) DueReview Reading
+                , PlannedItem (VocabularyId 2) NewCard Writing
+                ]
+            cards = Map.fromList [(VocabularyId 1, card 1 "나무")
+                                 ,(VocabularyId 2, card 2 "바다")]
+        map epExerciseType (planToPrompts plan cards) `shouldBe` [Reading, Writing]
+        map epVocabId (planToPrompts plan cards) `shouldBe` [VocabularyId 1, VocabularyId 2]
+
+      it "skips planned cards that are not in the map" $ do
+        let plan = SessionPlan
+                [ PlannedItem (VocabularyId 1) DueReview Reading
+                , PlannedItem (VocabularyId 9) NewCard Writing
+                ]
+            cards = Map.fromList [(VocabularyId 1, card 1 "나무")]
+        map epVocabId (planToPrompts plan cards) `shouldBe` [VocabularyId 1]
+
+      it "returns no prompts for an empty plan" $
+        planToPrompts (SessionPlan []) Map.empty `shouldBe` []
+
  where
   cfg = SessionConfig
       { scToday = dueDay
@@ -92,4 +119,18 @@ spec = describe "planSession" $ do
       , vstIncorrectCount = 0
       , vstEaseFactor = 2.5
       , vstCurrentInterval = 1
+      }
+
+  card vid k = VocabularyCard
+      { vocabId             = VocabularyId vid
+      , wordClass           = Noun
+      , korean              = k
+      , romanization        = ""
+      , english             = ["english"]
+      , topicLevel          = One
+      , exampleSentences    = []
+      , exampleTranslations = []
+      , vcKoreanDefinition  = Nothing
+      , vcWordGrade         = Nothing
+      , vcPronunciation     = Nothing
       }

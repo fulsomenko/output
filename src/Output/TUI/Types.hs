@@ -9,6 +9,7 @@ module Output.TUI.Types
       -- * Drill State
     , DrillState(..)
     , DrillMode(..)
+    , exerciseTypeToDrillMode
     , initialDrillState
       -- * Typing State
     , TypingState(..)
@@ -136,6 +137,14 @@ data DrillMode
     | TypingMode        -- User types Korean with real-time feedback
     | DefinitionRecallMode  -- User types the headword from its Korean definition
     deriving (Show, Eq, Generic)
+
+-- | Map an exercise type to the drill mode that renders/grades it. Used by
+-- the Today's Session screen, whose plan mixes exercise types round-robin.
+exerciseTypeToDrillMode :: ExerciseType -> DrillMode
+exerciseTypeToDrillMode Reading          = ReadingMode
+exerciseTypeToDrillMode Writing          = WritingMode
+exerciseTypeToDrillMode Typing           = TypingMode
+exerciseTypeToDrillMode DefinitionRecall = DefinitionRecallMode
 
 -- | State for an active drill session
 data DrillState = DrillState

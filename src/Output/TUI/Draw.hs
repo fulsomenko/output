@@ -17,6 +17,7 @@ import Data.Time.Calendar (Day, diffDays)
 import Data.Time.Format (formatTime, defaultTimeLocale)
 
 import Output.TUI.Types
+import Output.Algorithm.SessionPlan (defaultSessionCap, defaultNewCardCap)
 import Output.Dict.Krdict (KrdictSense(..), KrdictTranslation(..), KrdictWord(..), englishTranslation, displayWordEntry, orderedSenses)
 import Output.Domain.Exercise (ExercisePrompt(..))
 import Output.Domain.Pronunciation (pronunciationTable, annotatePronunciation)
@@ -98,6 +99,13 @@ drawMenuItems s = vBox $ zipWith (drawMenuItem (asMenuIndex s)) [0..] menuOption
   where
     dueCount = length (asDueCards s)
     dueLabel = "Review Due Cards (" <> T.pack (show dueCount) <> ")"
+    -- Preview of today's plan (the selection itself happens in planSession):
+    -- due cards first, then up to defaultNewCardCap new cards within the cap.
+    unlearnedCount = length [ () | c <- asVocabCards s
+                                 , not (Map.member (vocabId c) (asVocabStates s)) ]
+    newCount = min (min defaultNewCardCap (max 0 (defaultSessionCap - dueCount))) unlearnedCount
+    todayLabel = "Today's Session (" <> T.pack (show dueCount) <> " due, "
+                 <> T.pack (show newCount) <> " new)"
     settings = asSettings s
     levelLabel = case settingsKoreanLevel settings of
         Nothing  -> "AI: Assess My Level"
@@ -108,6 +116,7 @@ drawMenuItems s = vBox $ zipWith (drawMenuItem (asMenuIndex s)) [0..] menuOption
         , ("AI: Vocabulary",   "AI teaches new vocabulary for your level")
         , ("AI: Sentences",    "AI generates practice sentences")
         , ("AI: Grammar",      "AI explains a Korean grammar point")
+        , (todayLabel,         "Walk today's plan: due cards, then new ones")
         , (dueLabel,           "Practice words due for SRS review")
         , ("Typing Practice",  "Learn Korean keyboard with guided levels")
         , ("Typing Drill",     "Practice typing Korean words")

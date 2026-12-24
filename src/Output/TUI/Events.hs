@@ -55,6 +55,13 @@ import Output.Repository.LearnedWords (saveLearnedWord, saveKrdictWord, newExtra
 import Output.Repository.Class (markLevelCompleted, saveVocabState, logActivity, getAllActivities)
 import Output.Algorithm.SRS (Quality(..), SRSAlgorithm(..), ratingToQuality)
 import Output.Algorithm.SpacedRepetition (defaultSM2, applySRSResult)
+import Output.Algorithm.SessionPlan
+    ( SessionConfig(..)
+    , planSession
+    , planToPrompts
+    , defaultSessionCap
+    , defaultNewCardCap
+    )
 import Output.LLM.Client (streamOllama, ollamaFromSettings, OllamaMessage(..))
 import Output.LLM.Agent (AgentTask(..), agentSystemPrompt, parseAssessmentLevel)
 import Output.LLM.Persona (Persona(..))
@@ -140,9 +147,9 @@ handleMenuEvent _    (VtyEvent (V.EvKey V.KUp [])) =
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'k') [])) =
     modify $ \s -> s { asMenuIndex = max 0 (asMenuIndex s - 1) }
 handleMenuEvent _    (VtyEvent (V.EvKey V.KDown [])) =
-    modify $ \s -> s { asMenuIndex = min 16 (asMenuIndex s + 1) }
+    modify $ \s -> s { asMenuIndex = min 17 (asMenuIndex s + 1) }
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'j') [])) =
-    modify $ \s -> s { asMenuIndex = min 16 (asMenuIndex s + 1) }
+    modify $ \s -> s { asMenuIndex = min 17 (asMenuIndex s + 1) }
 handleMenuEvent chan (VtyEvent (V.EvKey V.KEnter [])) = do
     s <- get
     case asMenuIndex s of
@@ -152,24 +159,25 @@ handleMenuEvent chan (VtyEvent (V.EvKey V.KEnter [])) = do
         2 -> startLLMLesson chan GenerateVocabulary
         3 -> startLLMLesson chan GenerateSentences
         4 -> startLLMLesson chan TeachGrammar
-        -- Existing drills (5-9)
-        5 -> startDueCardReview
-        6 -> startTypingPractice
-        7 -> startDrill TypingMode
-        8 -> startDrill ReadingMode
-        9 -> startDrill WritingMode
-        10 -> startDrill DefinitionRecallMode
-        -- Lookup / vocabulary / progress / stats (11-14)
-        11 -> startLookup
-        12 -> modify $ \st -> st { asScreen = VocabularyScreen }
-        13 -> modify $ \st -> st { asScreen = ProgressScreen }
-        14 -> do
+        -- Daily session + drills (5-11)
+        5 -> startTodaySession
+        6 -> startDueCardReview
+        7 -> startTypingPractice
+        8 -> startDrill TypingMode
+        9 -> startDrill ReadingMode
+        10 -> startDrill WritingMode
+        11 -> startDrill DefinitionRecallMode
+        -- Lookup / vocabulary / progress / stats (12-15)
+        12 -> startLookup
+        13 -> modify $ \st -> st { asScreen = VocabularyScreen }
+        14 -> modify $ \st -> st { asScreen = ProgressScreen }
+        15 -> do
             freshActivities <- liftIO $ runJsonRepository getAllActivities
             modify $ \st -> st { asScreen = StatsScreen, asActivities = freshActivities, asStatsSelectedDay = 0 }
-        -- Settings / help / quit (15-17)
-        15 -> modify $ \st -> st { asScreen = SettingsScreen }
-        16 -> modify $ \st -> st { asScreen = HelpScreen }
-        17 -> modify $ \st -> st { asScreen = QuitConfirmScreen }
+        -- Settings / help / quit (16-18)
+        16 -> modify $ \st -> st { asScreen = SettingsScreen }
+        17 -> modify $ \st -> st { asScreen = HelpScreen }
+        18 -> modify $ \st -> st { asScreen = QuitConfirmScreen }
         _ -> pure ()
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar '?') [])) =
     modify $ \s -> s { asScreen = HelpScreen }
@@ -241,6 +249,42 @@ startDueCardReview = do
                 , asDrill  = Just drill
                 , asMessage = Nothing
                 }
+
+-- | Start the daily session over the SessionPlan: due cards first, then new
+-- cards (capped). All selection happens in 'planSession'; this only
+-- concretizes the plan into prompts and hands them to the drill, which logs
+-- each exercise via updateCardSRS. The drill mode follows the plan's
+-- round-robin exercise types (see 'advanceDrill').
+startTodaySession :: EventM Name AppState ()
+startTodaySession = do
+    s <- get
+    let cards = asVocabCards s
+    if null cards
+        then modify $ \st -> st { asMessage = Just "No vocabulary loaded!" }
+        else do
+            utcNow <- liftIO getCurrentTime
+            let now = utcToLocalTime utc utcNow
+                states = Map.elems (asVocabStates s)
+                cardMap = Map.fromList [(vocabId c, c) | c <- cards]
+                newCandidates = [ vocabId c | c <- cards
+                                          , not (Map.member (vocabId c) (asVocabStates s)) ]
+                config = SessionConfig
+                    { scToday      = now
+                    , scSessionCap = defaultSessionCap
+                    , scNewCardCap = defaultNewCardCap
+                    }
+                plan    = planSession config states newCandidates
+                prompts = planToPrompts plan cardMap
+            case prompts of
+                [] -> modify $ \st -> st { asMessage = Just "No cards due for review!" }
+                (p:_) -> do
+                    let drill = (initialDrillState (exerciseTypeToDrillMode (epExerciseType p)) prompts)
+                                    { dsCardStartTime = Just utcNow }
+                    modify $ \st -> st
+                        { asScreen = DrillScreen
+                        , asDrill  = Just drill
+                        , asMessage = Nothing
+                        }
 
 -- | Handle drill events
 handleDrillEvent :: BrickEvent Name AppEvent -> EventM Name AppState ()
@@ -370,12 +414,16 @@ advanceDrill = do
                 then endDrill
                 else do
                     utcNow <- liftIO getCurrentTime
+                    let nextMode = case drop newIdx (dsExercises drill) of
+                            (np:_) -> exerciseTypeToDrillMode (epExerciseType np)
+                            []     -> dsMode drill
                     modify $ \st -> st
                         { asDrill = Just $ drill
                             { dsCurrentIndex = newIdx
                             , dsUserInput = ""
                             , dsShowResult = Nothing
                             , dsRevealAnswer = False
+                            , dsMode = nextMode
                             , dsCardStartTime = Just utcNow
                             }
                         }
