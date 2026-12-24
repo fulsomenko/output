@@ -46,6 +46,7 @@ import Output.Domain.TypingLevel (TypingLevel(..), mainLevels, getSubLevels, has
 import Output.Domain.TypingWord (TypingWord(..))
 import Output.Domain.TypingExercise (TypingExerciseType(..), TypingPrompt(..), createSessionPrompts, validateTyping, CharStatus(..))
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
+import Output.Domain.Ranks (milestoneFor, rankFor, rankNameFor)
 import Output.Domain.Settings (AppSettings(..), Language(..))
 import Output.Repository.Json
     ( runJsonRepository, saveSettings
@@ -185,6 +186,22 @@ handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar '?') [])) =
     modify $ \s -> s { asScreen = HelpScreen }
 handleMenuEvent _ _ = pure ()
 
+-- | Count mastered (Mastered-level) words — the vocabulary count that drives
+-- ranks (see "Output.Domain.Ranks").
+masteredCountOf :: [VocabularyState] -> Int
+masteredCountOf states =
+    length (filter ((== Mastered) . vstMasteryLevel) states)
+
+-- | Install a drill and switch to the drill screen, recording the mastered
+-- word count at session start (used by the rank milestone in endDrill).
+beginDrillSession :: DrillState -> EventM Name AppState ()
+beginDrillSession drill = modify $ \st -> st
+    { asScreen = DrillScreen
+    , asDrill  = Just drill
+    , asMessage = Nothing
+    , asMasteredAtSessionStart = masteredCountOf (Map.elems (asVocabStates st))
+    }
+
 -- | Start a drill session
 -- Prioritizes due cards (from SRS), then new cards, max 10 total
 startDrill :: DrillMode -> EventM Name AppState ()
@@ -227,11 +244,7 @@ startDrill mode = do
                         then modify $ \st -> st { asMessage = Just "No selected cards have Korean definitions!" }
                         else do
                             let drill = (initialDrillState mode prompts) { dsCardStartTime = Just utcNow }
-                            modify $ \st -> st
-                                { asScreen = DrillScreen
-                                , asDrill = Just drill
-                                , asMessage = Nothing
-                                }
+                            beginDrillSession drill
 
 -- | Start a review session for all cards currently due in the SRS queue
 startDueCardReview :: EventM Name AppState ()
@@ -246,11 +259,7 @@ startDueCardReview = do
             utcNow <- liftIO getCurrentTime
             let prompts = map (generateExercisePrompt Reading) dueCards
                 drill   = (initialDrillState ReadingMode prompts) { dsCardStartTime = Just utcNow }
-            modify $ \st -> st
-                { asScreen = DrillScreen
-                , asDrill  = Just drill
-                , asMessage = Nothing
-                }
+            beginDrillSession drill
 
 -- | Start the daily session over the SessionPlan: due cards first, then new
 -- cards (capped). All selection happens in 'planSession'; this only
@@ -282,11 +291,7 @@ startTodaySession = do
                 (p:_) -> do
                     let drill = (initialDrillState (exerciseTypeToDrillMode (epExerciseType p)) prompts)
                                     { dsCardStartTime = Just utcNow }
-                    modify $ \st -> st
-                        { asScreen = DrillScreen
-                        , asDrill  = Just drill
-                        , asMessage = Nothing
-                        }
+                    beginDrillSession drill
 
 -- | Handle drill events
 handleDrillEvent :: BrickEvent Name AppEvent -> EventM Name AppState ()
@@ -444,13 +449,20 @@ endDrill = do
             Just drill ->
                 let coveredIds = map epVocabId (dsExercises drill)
                     forget = aboutToForget now (Map.elems (asVocabStates s)) coveredIds
+                    currentMastered = masteredCountOf (Map.elems (asVocabStates s))
+                    milestonePart
+                        | Just t <- milestoneFor (asMasteredAtSessionStart s) currentMastered
+                        = ". Congratulations — you reached the "
+                            <> rankNameFor (rankFor t) <> " rank!"
+                        | otherwise = ""
                     scoreMsg = "Session complete! Score: "
                         <> T.pack (show $ dsCorrectCount drill)
                         <> "/"
                         <> T.pack (show $ dsTotalCount drill)
+                    baseMsg = scoreMsg <> milestonePart
                     msg'
-                        | null forget = Just scoreMsg
-                        | otherwise = Just $ scoreMsg
+                        | null forget = Just baseMsg
+                        | otherwise = Just $ baseMsg
                             <> ". About to forget: "
                             <> T.intercalate ", " (map wordText forget)
                             <> " — press 'r' to review them now."
@@ -476,11 +488,7 @@ startReviewAboutToForget = do
             utcNow <- liftIO getCurrentTime
             let prompts = map (generateExercisePrompt Reading) cards
                 drill   = (initialDrillState ReadingMode prompts) { dsCardStartTime = Just utcNow }
-            modify $ \st -> st
-                { asScreen = DrillScreen
-                , asDrill  = Just drill
-                , asMessage = Nothing
-                }
+            beginDrillSession drill
 
 -- ---------------------------------------------------------------------------
 -- Dictionary lookup (KRDICT)

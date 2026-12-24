@@ -22,6 +22,7 @@ import Output.Dict.Krdict (KrdictSense(..), KrdictTranslation(..), KrdictWord(..
 import Output.Domain.Exercise (ExercisePrompt(..))
 import Output.Domain.Pronunciation (pronunciationTable, annotatePronunciation)
 import Output.Domain.Heatmap (heatmapGrid, heatmapIntensity)
+import Output.Domain.Ranks (rankProgress, RankProgress(..))
 import Output.Domain.Types (TypingProgress, VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Settings (AppSettings(..), showLanguage)
@@ -265,6 +266,12 @@ drawProgress s =
             , hBox [ txt "  Mastered:     ", withAttr correctAttr $ txt $ T.pack (show masteredCount) ]
             ]
         , padTop (Pad 1) $ hBorder
+        , padTop (Pad 1) $ hBox
+            [ txt "  Rank:           "
+            , withAttr titleAttr $ txt (rpName rankInfo)
+            , txt $ "  (" <> T.pack (show masteredCount) <> " mastered words)"
+            ]
+        , padTop (Pad 1) $ drawRankBar rankInfo
         , padTop (Pad 1) $ txt $ "Cards due for review: " <> T.pack (show $ length $ asDueCards s)
         , txt $ "Total vocabulary: " <> T.pack (show $ length $ asVocabCards s)
         , fill ' '
@@ -276,6 +283,22 @@ drawProgress s =
     learningCount     = length $ filter (\vs -> vstMasteryLevel vs == Learning)     states
     intermediateCount = length $ filter (\vs -> vstMasteryLevel vs == Intermediate) states
     masteredCount     = length $ filter (\vs -> vstMasteryLevel vs == Mastered)     states
+    rankInfo = rankProgress masteredCount
+
+-- | Text progress bar toward the next vocabulary rank.
+drawRankBar :: RankProgress -> Widget Name
+drawRankBar ri =
+    hBox
+        [ txt "  "
+        , withAttr correctAttr $ txt bar
+        , txt $ "  " <> nextLabel
+        ]
+  where
+    filled = rpPercent ri * 20 `div` 100
+    bar    = T.pack (replicate filled '█' ++ replicate (20 - filled) '░')
+    nextLabel = case rpToNext ri of
+        Nothing -> "Max rank reached!"
+        Just n  -> T.pack (show n) <> " words to next rank"
 
 -- | Draw activity stats screen
 drawStatsScreen :: AppState -> Widget Name
