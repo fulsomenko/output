@@ -16,6 +16,7 @@ import qualified Output.Domain.PronunciationSpec as Pronunciation
 import qualified Output.Repository.EnrichWordsSpec as EnrichWords
 import qualified Output.LLM.GeneratorSpec as Generator
 import qualified Output.Domain.ClozeDrillSpec as ClozeDrill
+import qualified Output.Domain.ConjugationDrillSpec as ConjugationDrill
 import qualified Output.Dict.KrdictSpec as Krdict
 import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
@@ -37,6 +38,7 @@ main = hspec $ do
     describe "EnrichWords" EnrichWords.spec
     describe "Generator" Generator.spec
     describe "ClozeDrill" ClozeDrill.spec
+    describe "ConjugationDrill" ConjugationDrill.spec
     describe "Krdict" Krdict.spec
     describe "Suggest" Suggest.spec
     describe "Lookup" Lookup.spec
