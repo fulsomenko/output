@@ -1,5 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE DeriveGeneric #-}
 
 -- | Integration with the KRDICT Open API (krdict.korean.go.kr).
 --
@@ -46,7 +47,8 @@ module Output.Dict.Krdict
     ) where
 
 import Control.Exception (try, SomeException)
-import Data.Aeson (encode)
+import Data.Aeson (FromJSON, ToJSON, encode)
+import GHC.Generics (Generic)
 import Data.Word (Word8)
 import Data.ByteString (unpack)
 import qualified Data.ByteString.Lazy as BL
@@ -78,21 +80,30 @@ data KrdictWord = KrdictWord
     , kwPos           :: Text   -- ^ part of speech, e.g. 명사
     , kwLink          :: Text   -- ^ canonical KRDICT entry URL
     , kwSenses        :: [KrdictSense]
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
+
+instance FromJSON KrdictWord
+instance ToJSON KrdictWord
 
 -- | One sense (definition) within a word (a <sense>).
 data KrdictSense = KrdictSense
     { ksOrder        :: Int
     , ksDefinition   :: Text
     , ksTranslations :: [KrdictTranslation]
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
+
+instance FromJSON KrdictSense
+instance ToJSON KrdictSense
 
 -- | One translation of a sense into a specific language (a <translation>).
 data KrdictTranslation = KrdictTranslation
     { ktLang :: Text   -- ^ e.g. 영어, 일본어
     , ktWord :: Text   -- ^ the short translation (e.g. tree)
     , ktDfn  :: Text   -- ^ the translated full definition
-    } deriving (Show, Eq)
+    } deriving (Show, Eq, Generic)
+
+instance FromJSON KrdictTranslation
+instance ToJSON KrdictTranslation
 
 -- | Kinds of failure a KRDICT lookup can hit.
 data KrdictError

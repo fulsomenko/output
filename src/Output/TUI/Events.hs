@@ -33,6 +33,7 @@ import Output.Domain.Types
     , TOPIK_Level(..)
     )
 import Output.Domain.Jamo (qwertyToJamo)
+import Output.Dict.Cache (lookupCached)
 import Output.Dict.Krdict
     ( KrdictError(..)
     , KrdictWord(..)
@@ -510,7 +511,7 @@ submitLookupQuery chan lk = do
         result <- case mKey of
             Nothing -> return
                 (Left (KrdictApiError (T.pack "KRDICT_API_KEY is not set. Put your key in .envrc.local and run: direnv allow")))
-            Just key -> krdictLookup (T.pack key) word
+            Just key -> lookupCached (T.pack key) word
         writeBChan chan (KrdictLookupDone (case result of
             Left  e -> Left (krdictErrorText e)
             Right w -> Right w))
@@ -1011,7 +1012,7 @@ submitWordLookup chan card = do
         result <- case mKey of
             Nothing -> return
                 (Left (KrdictApiError (T.pack "KRDICT_API_KEY is not set. Put your key in .envrc.local and run: direnv allow")))
-            Just key -> krdictLookup (T.pack key) word
+            Just key -> lookupCached (T.pack key) word
         writeBChan chan (KrdictLookupDone (case result of
             Left  e -> Left (krdictErrorText e)
             Right w -> Right w))

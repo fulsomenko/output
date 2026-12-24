@@ -38,6 +38,7 @@ library
         Output.Algorithm.SpacedRepetition
         Output.Algorithm.SessionPlan
         Output.Algorithm.Streak
+        Output.Dict.Cache
         Output.Dict.Krdict
         Output.Dict.Suggest
         Output.LLM.Client
@@ -94,6 +95,7 @@ test-suite output-test
         base >=4.16 && <5,
         output,
         aeson >=2.0,
+        bytestring >=0.11,
         hspec >=2.9,
         time >=1.9,
         containers >=0.6,
@@ -108,6 +110,7 @@ test-suite output-test
         Output.Algorithm.SessionPlanSpec
         Output.Domain.ExerciseContractSpec
         Output.Domain.TypesSpec
+        Output.Dict.CacheSpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec

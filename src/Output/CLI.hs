@@ -15,6 +15,7 @@ import System.IO (hFlush, stdout)
 
 import Output.Domain.Types
 import Output.Domain.Exercise
+import Output.Dict.Cache (lookupCached)
 import Output.Dict.Krdict
     ( KrdictError(..)
     , KrdictSense(..)
@@ -194,7 +195,7 @@ lookupWord wordStr = do
             let word = T.pack wordStr
             let apiKey = T.pack key
             TIO.putStrLn $ "Looking up '" <> word <> "' in KRDICT ..."
-            result <- krdictLookup apiKey word
+            result <- lookupCached apiKey word
             case result of
                 Left err -> TIO.putStrLn $ "Lookup failed: " <> krdictErrorText err
                 Right ws -> do
