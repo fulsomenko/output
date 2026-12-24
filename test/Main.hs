@@ -12,6 +12,7 @@ import qualified Output.Repository.LearnedWordsSpec as LearnedWords
 import qualified Output.Domain.TypingWordSpec as TypingWord
 import qualified Output.Domain.ServicePortsSpec as ServicePorts
 import qualified Output.Domain.DefinitionRecallSpec as DefinitionRecall
+import qualified Output.Domain.PronunciationSpec as Pronunciation
 import qualified Output.Dict.KrdictSpec as Krdict
 import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
@@ -29,6 +30,7 @@ main = hspec $ do
     describe "TypingWord" TypingWord.spec
     describe "ServicePorts" ServicePorts.spec
     describe "DefinitionRecall" DefinitionRecall.spec
+    describe "Pronunciation" Pronunciation.spec
     describe "Krdict" Krdict.spec
     describe "Suggest" Suggest.spec
     describe "Lookup" Lookup.spec

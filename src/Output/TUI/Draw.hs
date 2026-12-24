@@ -19,6 +19,7 @@ import Data.Time.Format (formatTime, defaultTimeLocale)
 import Output.TUI.Types
 import Output.Dict.Krdict (KrdictSense(..), KrdictTranslation(..), KrdictWord(..), englishTranslation, displayWordEntry, orderedSenses)
 import Output.Domain.Exercise (ExercisePrompt(..))
+import Output.Domain.Pronunciation (pronunciationTable, annotatePronunciation)
 import Output.Domain.Types (TypingProgress, VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Settings (AppSettings(..), showLanguage)
@@ -138,7 +139,7 @@ drawDrill s drill =
             padAll 2 $ vBox
                 [ drawProgress' drill
                 , hBorder
-                , padTop (Pad 1) $ drawExercise drill
+                , padTop (Pad 1) $ drawExercise s drill
                 , padTop (Pad 1) $ drawInput drill
                 , padTop (Pad 1) $ drawFeedback drill
                 , fill ' '
@@ -172,12 +173,14 @@ drawProgress' drill = hBox
     ]
 
 -- | Draw current exercise
-drawExercise :: DrillState -> Widget Name
-drawExercise drill = case currentExercise of
+-- Korean text is annotated with cached pronunciations (sound changes) —
+-- display-only, built from already-loaded cards (no network at render).
+drawExercise :: AppState -> DrillState -> Widget Name
+drawExercise s drill = case currentExercise of
     Nothing -> txt "No more exercises!"
     Just prompt -> vBox
         [ withAttr promptAttr $ txt $ promptLabel (dsMode drill)
-        , padTop (Pad 1) $ txtWrap $ epQuestion prompt
+        , padTop (Pad 1) $ txtWrap $ annotatePronunciation pronTable (epQuestion prompt)
         , if dsRevealAnswer drill
             then padTop (Pad 1) $ vBox
                 [ withAttr hintAttr $ txt $ "Answer: " <> epExpectedAnswer prompt
@@ -186,6 +189,7 @@ drawExercise drill = case currentExercise of
             else emptyWidget
         ]
   where
+    pronTable = pronunciationTable (asVocabCards s)
     currentExercise = if dsCurrentIndex drill < length (dsExercises drill)
         then Just $ dsExercises drill !! dsCurrentIndex drill
         else Nothing
@@ -201,7 +205,7 @@ drawExercise drill = case currentExercise of
                 (epExampleSentences prompt)
                 (epExampleTranslations prompt ++ repeat "")
     renderExample ko en = padLeft (Pad 2) $ vBox
-        [ txt ko
+        [ txt $ annotatePronunciation pronTable ko
         , withAttr hintAttr $ txt en
         ]
 
