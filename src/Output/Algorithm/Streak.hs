@@ -7,7 +7,7 @@ module Output.Algorithm.Streak
 
 import Data.Time (LocalTime, toGregorian, localDay)
 import Data.List (sortBy)
-import Data.Ord (comparing)
+import Data.Ord (Down(..), comparing)
 import Output.Domain.Activity (ActivityEntry(..))
 
 -- | Calculate the current daily streak from activity logs
@@ -73,9 +73,3 @@ isLeapYear year = (year `mod` 4 == 0 && year `mod` 100 /= 0) || (year `mod` 400 
 -- | Check if two dates are consecutive
 isConsecutiveDay :: (Integer, Int, Int) -> (Integer, Int, Int) -> Bool
 isConsecutiveDay date1 date2 = prevDay date1 == date2
-
--- | Helper for Down ordering
-newtype Down a = Down a deriving (Eq)
-
-instance Ord a => Ord (Down a) where
-    compare (Down a) (Down b) = compare b a
