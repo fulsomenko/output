@@ -517,6 +517,7 @@ data AppState = AppState
     , asDueCards :: [VocabularyId]          -- Cards due for review
     , asSessionStats :: Maybe SessionStats  -- Today's session stats
     , asDailyStreak :: Int                  -- Current streak in days
+    , asStreakGrace :: Bool                 -- Streak survived a single missed day
     , asActivities :: [ActivityEntry]       -- Full activity log
     , asStatsSelectedDay :: Int             -- Selected day index in stats screen
     , asVocabCursor :: Int                  -- Selected index in the vocabulary screen
@@ -547,6 +548,7 @@ initialAppState = AppState
     , asDueCards = []
     , asSessionStats = Nothing
     , asDailyStreak = 0
+    , asStreakGrace = False
     , asActivities = []
     , asStatsSelectedDay = 0
     , asVocabCursor = 0

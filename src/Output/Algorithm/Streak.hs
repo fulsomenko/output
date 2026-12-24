@@ -1,7 +1,8 @@
 {-# LANGUAGE DeriveGeneric #-}
 
 module Output.Algorithm.Streak
-    ( calculateStreak
+    ( StreakResult(..)
+    , calculateStreak
     , isConsecutiveDay
     ) where
 
@@ -10,15 +11,48 @@ import Data.List (sortBy)
 import Data.Ord (Down(..), comparing)
 import Output.Domain.Activity (ActivityEntry(..))
 
--- | Calculate the current daily streak from activity logs
-calculateStreak :: LocalTime -> [ActivityEntry] -> Int
-calculateStreak currentDate activities
-    | null activities = 0
-    | otherwise =
-        let sortedActivities = sortBy (comparing (Down . actDate)) activities
-            dates = map (extractDate . actDate) sortedActivities
-            uniqueDates = dedup dates  -- Keep newest first, don't reverse
-        in countConsecutiveDays currentDate uniqueDates
+-- | The outcome of a streak calculation: its length and whether the streak
+-- survived a single missed day (grace day).
+data StreakResult = StreakResult
+    { srLength    :: Int
+    , srGraceUsed :: Bool
+    } deriving (Show, Eq)
+
+-- | Calculate the current daily streak from activity logs.
+--
+-- The chain starts at the most recent "live" day:
+--
+-- * today's activity present  → count from today
+-- * today absent, yesterday present → count from yesterday (streak still alive)
+-- * yesterday also missed → one grace day is tolerated: count from the day
+--   before yesterday and flag 'srGraceUsed'
+-- * two or more consecutive missed days → streak resets
+--
+-- Gaps strictly inside the chain (older than the live boundary) break it.
+calculateStreak :: LocalTime -> [ActivityEntry] -> StreakResult
+calculateStreak currentDate activities = case uniqueDates of
+    [] -> StreakResult 0 False
+    (newest:_)
+        | newest == today     -> StreakResult (countFrom today uniqueDates) False
+        | newest == yesterday -> StreakResult (countFrom yesterday uniqueDates) False
+        | newest == dayBefore -> StreakResult (countFrom dayBefore uniqueDates) True
+        | otherwise           -> StreakResult 0 False
+  where
+    sortedActivities = sortBy (comparing (Down . actDate)) activities
+    dates = map (extractDate . actDate) sortedActivities
+    uniqueDates = dedup dates  -- Keep newest first
+    today = extractDate currentDate
+    yesterday = prevDay today
+    dayBefore = prevDay yesterday
+
+-- | Count a strictly consecutive chain of days, newest first, from 'start'.
+countFrom :: (Integer, Int, Int) -> [(Integer, Int, Int)] -> Int
+countFrom start dates = go start dates 0
+  where
+    go _ [] n = n
+    go expected (d:ds) n
+        | d == expected = go (prevDay expected) ds (n + 1)
+        | otherwise = n
 
 -- | Extract just the date part from a LocalTime
 extractDate :: LocalTime -> (Integer, Int, Int)
@@ -31,26 +65,6 @@ extractDate localTime =
 dedup :: Eq a => [a] -> [a]
 dedup [] = []
 dedup (x:xs) = x : dedup (dropWhile (== x) xs)
-
--- | Count consecutive days from a list of dates, newest first.
---
--- The chain normally starts today, but a user who practiced yesterday and
--- not yet today still has an unbroken streak: in that case counting starts
--- from yesterday. A genuine gap of two or more days resets the streak.
-countConsecutiveDays :: LocalTime -> [(Integer, Int, Int)] -> Int
-countConsecutiveDays currentDate dates = case dates of
-    [] -> 0
-    (newest:_)
-        | newest == today     -> countConsec today dates 0
-        | newest == yesterday -> countConsec yesterday dates 0
-        | otherwise           -> 0
-  where
-    today = extractDate currentDate
-    yesterday = prevDay today
-    countConsec _ [] count = count
-    countConsec expected (d:ds) count
-        | d == expected = countConsec (prevDay expected) ds (count + 1)
-        | otherwise = count
 
 -- | Get the previous day as a tuple
 prevDay :: (Integer, Int, Int) -> (Integer, Int, Int)

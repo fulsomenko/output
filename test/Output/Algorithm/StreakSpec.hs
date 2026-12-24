@@ -5,6 +5,7 @@ import Data.Time (LocalTime(..), fromGregorian, TimeOfDay(..))
 import Output.Algorithm.Streak
     ( calculateStreak
     , isConsecutiveDay
+    , StreakResult(..)
     )
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Types (ExerciseType(Reading))
@@ -27,55 +28,74 @@ spec = do
     describe "calculateStreak" $ do
         it "returns 0 for empty activity list" $ do
             let now = makeLocalTime 2024 11 2
-            calculateStreak now [] `shouldBe` 0
+            calculateStreak now [] `shouldBe` StreakResult 0 False
 
         it "counts single activity as streak of 1" $ do
             let now = makeLocalTime 2024 11 2
             let activity = makeActivity now
-            calculateStreak now [activity] `shouldBe` 1
+            calculateStreak now [activity] `shouldBe` StreakResult 1 False
 
         it "counts consecutive daily activities" $ do
             let now = makeLocalTime 2024 11 4
             let act1 = makeActivity (makeLocalTime 2024 11 4)
             let act2 = makeActivity (makeLocalTime 2024 11 3)
             let act3 = makeActivity (makeLocalTime 2024 11 2)
-            calculateStreak now [act1, act2, act3] `shouldBe` 3
+            calculateStreak now [act1, act2, act3] `shouldBe` StreakResult 3 False
 
         it "breaks streak on gap in activities" $ do
             let now = makeLocalTime 2024 11 4
             let act1 = makeActivity (makeLocalTime 2024 11 4)
             let act2 = makeActivity (makeLocalTime 2024 11 2)  -- Gap on 11/3
-            calculateStreak now [act1, act2] `shouldBe` 1
+            calculateStreak now [act1, act2] `shouldBe` StreakResult 1 False
 
         it "ignores duplicate dates" $ do
             let now = makeLocalTime 2024 11 3
             let act1 = makeActivity (makeLocalTime 2024 11 3)
             let act2 = makeActivity (makeLocalTime 2024 11 3)
             let act3 = makeActivity (makeLocalTime 2024 11 2)
-            calculateStreak now [act1, act2, act3] `shouldBe` 2
+            calculateStreak now [act1, act2, act3] `shouldBe` StreakResult 2 False
 
         it "counts the chain when the newest activity is yesterday (no activity today)" $ do
             let now = makeLocalTime 2024 11 4
             let act1 = makeActivity (makeLocalTime 2024 11 3)
             let act2 = makeActivity (makeLocalTime 2024 11 2)
-            calculateStreak now [act1, act2] `shouldBe` 2
+            calculateStreak now [act1, act2] `shouldBe` StreakResult 2 False
 
         it "counts a single yesterday-only activity as streak of 1" $ do
             let now = makeLocalTime 2024 11 4
             let act1 = makeActivity (makeLocalTime 2024 11 3)
-            calculateStreak now [act1] `shouldBe` 1
+            calculateStreak now [act1] `shouldBe` StreakResult 1 False
 
-        it "resets the streak when yesterday is also missing (gap of 2+)" $ do
-            let now = makeLocalTime 2024 11 5
+        it "resets the streak after two consecutive missed days" $ do
+            let now = makeLocalTime 2024 11 6
             let act1 = makeActivity (makeLocalTime 2024 11 3)
             let act2 = makeActivity (makeLocalTime 2024 11 2)
-            calculateStreak now [act1, act2] `shouldBe` 0
+            calculateStreak now [act1, act2] `shouldBe` StreakResult 0 False
 
         it "counts from yesterday when today and yesterday are present" $ do
             let now = makeLocalTime 2024 11 4
             let act1 = makeActivity (makeLocalTime 2024 11 4)
             let act2 = makeActivity (makeLocalTime 2024 11 3)
-            calculateStreak now [act1, act2] `shouldBe` 2
+            calculateStreak now [act1, act2] `shouldBe` StreakResult 2 False
+
+    describe "calculateStreak grace day" $ do
+        it "preserves the streak across a single missed day, flagged as graced" $ do
+            -- Last practice 11/3; today is 11/5, so 11/4 was missed once.
+            let now = makeLocalTime 2024 11 5
+            let act1 = makeActivity (makeLocalTime 2024 11 3)
+            let act2 = makeActivity (makeLocalTime 2024 11 2)
+            calculateStreak now [act1, act2] `shouldBe` StreakResult 2 True
+
+        it "does not use grace when today's activity is present" $ do
+            let now = makeLocalTime 2024 11 5
+            let act1 = makeActivity (makeLocalTime 2024 11 5)
+            let act2 = makeActivity (makeLocalTime 2024 11 4)
+            calculateStreak now [act1, act2] `shouldBe` StreakResult 2 False
+
+        it "does not use grace when yesterday's activity is present" $ do
+            let now = makeLocalTime 2024 11 5
+            let act1 = makeActivity (makeLocalTime 2024 11 4)
+            calculateStreak now [act1] `shouldBe` StreakResult 1 False
 
 -- Helper functions
 makeLocalTime :: Int -> Int -> Int -> LocalTime

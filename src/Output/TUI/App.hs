@@ -28,7 +28,7 @@ import Output.Repository.Class
     )
 import Output.Domain.TypingWord (loadAllTypingWords)
 import Output.Domain.Types (VocabularyState(..))
-import Output.Algorithm.Streak (calculateStreak)
+import Output.Algorithm.Streak (StreakResult(..), calculateStreak)
 
 -- | Attribute map for styling
 theAttrMap :: AttrMap
@@ -99,7 +99,8 @@ runTUI = do
             , asTypingProgress = typingProgress
             , asVocabStates    = vocabStates
             , asDueCards       = dueCards
-            , asDailyStreak    = streak
+            , asDailyStreak    = srLength streak
+            , asStreakGrace    = srGraceUsed streak
             , asActivities     = activities
             , asSettings       = settings
             , asStudentProfile = studentProfile
