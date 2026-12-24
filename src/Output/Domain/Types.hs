@@ -108,7 +108,7 @@ instance FromJSON WordDefinition
 instance ToJSON WordDefinition
 
 -- | Types of exercises users can complete
-data ExerciseType = Reading | Writing | Typing
+data ExerciseType = Reading | Writing | Typing | DefinitionRecall
     deriving (Eq, Ord, Show, Enum, Bounded, Generic)
 
 instance FromJSON ExerciseType

@@ -11,6 +11,7 @@ module Output.Domain.Exercise
 
 import Data.Text (Text)
 import qualified Data.Text as T
+import Data.Maybe (fromMaybe)
 import Data.Time (NominalDiffTime)
 import Data.Aeson (FromJSON, ToJSON)
 import GHC.Generics (Generic)
@@ -78,6 +79,20 @@ generateExercisePrompt exType card = case exType of
         , epExerciseType = Typing
         , epQuestion = korean card  -- Show Korean to type
         , epExpectedAnswer = korean card  -- User types Korean
+        , epHint = Nothing
+        , epAlternatives = []
+        , epExampleSentences = exampleSentences card
+        , epExampleTranslations = exampleTranslations card
+        }
+    -- Defensive fallback: the definition-recall drill builds its prompts
+    -- via Output.Domain.DefinitionRecall (which skips cards without a
+    -- definition), so this case only fires if called directly. Falls back
+    -- to showing the headword when no definition exists.
+    DefinitionRecall -> ExercisePrompt
+        { epVocabId = vocabId card
+        , epExerciseType = DefinitionRecall
+        , epQuestion = fromMaybe (korean card) (vcKoreanDefinition card)
+        , epExpectedAnswer = korean card
         , epHint = Nothing
         , epAlternatives = []
         , epExampleSentences = exampleSentences card

@@ -23,6 +23,7 @@ library
         Output.Domain.Activity
         Output.Domain.Progress
         Output.Domain.Exercise
+        Output.Domain.DefinitionRecall
         Output.Domain.ExerciseContract
         Output.Domain.Session
         Output.Domain.Jamo
@@ -114,6 +115,7 @@ test-suite output-test
         Output.Domain.ExerciseContractSpec
         Output.Domain.TypingWordSpec
         Output.Domain.ServicePortsSpec
+        Output.Domain.DefinitionRecallSpec
         Output.Domain.TypesSpec
         Output.Dict.CacheSpec
         Output.Repository.LearnedWordsSpec

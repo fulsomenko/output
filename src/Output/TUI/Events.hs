@@ -21,6 +21,7 @@ import qualified Data.Map as Map
 
 import Output.TUI.Types
 import Output.Domain.Exercise (ExercisePrompt(..), checkAnswer, generateExercisePrompt)
+import Output.Domain.DefinitionRecall (definitionRecallPrompts)
 import Output.Domain.Types
     ( ExerciseType(..)
     , TypingProgress(..)
@@ -153,17 +154,18 @@ handleMenuEvent chan (VtyEvent (V.EvKey V.KEnter [])) = do
         7 -> startDrill TypingMode
         8 -> startDrill ReadingMode
         9 -> startDrill WritingMode
-        -- Lookup / vocabulary / progress / stats (10-13)
-        10 -> startLookup
-        11 -> modify $ \st -> st { asScreen = VocabularyScreen }
-        12 -> modify $ \st -> st { asScreen = ProgressScreen }
-        13 -> do
+        10 -> startDrill DefinitionRecallMode
+        -- Lookup / vocabulary / progress / stats (11-14)
+        11 -> startLookup
+        12 -> modify $ \st -> st { asScreen = VocabularyScreen }
+        13 -> modify $ \st -> st { asScreen = ProgressScreen }
+        14 -> do
             freshActivities <- liftIO $ runJsonRepository getAllActivities
             modify $ \st -> st { asScreen = StatsScreen, asActivities = freshActivities, asStatsSelectedDay = 0 }
-        -- Settings / help / quit (14-16)
-        14 -> modify $ \st -> st { asScreen = SettingsScreen }
-        15 -> modify $ \st -> st { asScreen = HelpScreen }
-        16 -> modify $ \st -> st { asScreen = QuitConfirmScreen }
+        -- Settings / help / quit (15-17)
+        15 -> modify $ \st -> st { asScreen = SettingsScreen }
+        16 -> modify $ \st -> st { asScreen = HelpScreen }
+        17 -> modify $ \st -> st { asScreen = QuitConfirmScreen }
         _ -> pure ()
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar '?') [])) =
     modify $ \s -> s { asScreen = HelpScreen }
@@ -179,9 +181,10 @@ startDrill mode = do
         then modify $ \st -> st { asMessage = Just "No vocabulary loaded!" }
         else do
             let exType = case mode of
-                    WritingMode -> Writing
-                    ReadingMode -> Reading
-                    TypingMode -> Typing
+                    WritingMode         -> Writing
+                    ReadingMode         -> Reading
+                    TypingMode          -> Typing
+                    DefinitionRecallMode -> DefinitionRecall
 
             -- Select cards: prioritize due cards, then new cards
             let dueCardIds = asDueCards s
@@ -203,13 +206,18 @@ startDrill mode = do
                 then modify $ \st -> st { asMessage = Just "No cards due for review!" }
                 else do
                     utcNow <- liftIO getCurrentTime
-                    let prompts = map (generateExercisePrompt exType) selectedCards
-                        drill = (initialDrillState mode prompts) { dsCardStartTime = Just utcNow }
-                    modify $ \st -> st
-                        { asScreen = DrillScreen
-                        , asDrill = Just drill
-                        , asMessage = Nothing
-                        }
+                    let prompts = case mode of
+                            DefinitionRecallMode -> definitionRecallPrompts selectedCards
+                            _                    -> map (generateExercisePrompt exType) selectedCards
+                    if null prompts
+                        then modify $ \st -> st { asMessage = Just "No selected cards have Korean definitions!" }
+                        else do
+                            let drill = (initialDrillState mode prompts) { dsCardStartTime = Just utcNow }
+                            modify $ \st -> st
+                                { asScreen = DrillScreen
+                                , asDrill = Just drill
+                                , asMessage = Nothing
+                                }
 
 -- | Start a review session for all cards currently due in the SRS queue
 startDueCardReview :: EventM Name AppState ()

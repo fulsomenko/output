@@ -112,6 +112,7 @@ drawMenuItems s = vBox $ zipWith (drawMenuItem (asMenuIndex s)) [0..] menuOption
         , ("Typing Drill",     "Practice typing Korean words")
         , ("Reading Drill",    "Read Korean and self-grade")
         , ("Writing Drill",    "Translate English to Korean")
+        , ("Definition Recall","Recall the headword from its Korean definition")
         , ("Dictionary Lookup","Look up any word in KRDICT (two-beolsik input)")
         , ("My Vocabulary",    "View all words you have saved")
         , ("View Progress",    "See your learning statistics")
@@ -146,9 +147,10 @@ drawDrill s drill =
         ]
   where
     modeLabel = case dsMode drill of
-        WritingMode -> "Writing Practice"
-        ReadingMode -> "Reading Practice"
-        TypingMode  -> "Typing Practice"
+        WritingMode         -> "Writing Practice"
+        ReadingMode         -> "Reading Practice"
+        TypingMode          -> "Typing Practice"
+        DefinitionRecallMode -> "Definition Recall"
     drillHints = case dsMode drill of
         ReadingMode -> "[Space] Reveal  [1-4] Rate  [Esc] Exit"
         _ -> case dsShowResult drill of
