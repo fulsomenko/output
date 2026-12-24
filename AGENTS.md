@@ -154,6 +154,12 @@ app = App { appDraw = drawUI, appHandleEvent = handleEvent, appChooseCursor = ne
 --             incorrectAttr, hintAttr, accAttr
 ```
 
+## Git workflow
+
+- One feature branch per card, branched from `master`.
+- Land work by **squash-merging into `master`** (one commit per feature), then delete the branch.
+- `master` is the integration branch; keep it green (`cabal build` + `cabal test` pass).
+
 ## Conventions
 
 - `Text` over `String`
