@@ -54,6 +54,7 @@ library
         Output.Domain.GrammarCard
         Output.Domain.Heatmap
         Output.Domain.Ranks
+        Output.Domain.GradedStory
         Output.LLM.Persona
         Output.LLM.Agent
         Output.LLM.Extractor
@@ -136,6 +137,7 @@ test-suite output-test
         Output.Domain.GrammarCardSpec
         Output.Domain.HeatmapSpec
         Output.Domain.RanksSpec
+        Output.Domain.GradedStorySpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec

@@ -21,6 +21,7 @@ import qualified Output.LLM.ExtractorSpec as Extractor
 import qualified Output.Domain.GrammarCardSpec as GrammarCard
 import qualified Output.Domain.HeatmapSpec as Heatmap
 import qualified Output.Domain.RanksSpec as Ranks
+import qualified Output.Domain.GradedStorySpec as GradedStory
 import qualified Output.Dict.KrdictSpec as Krdict
 import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
@@ -47,6 +48,7 @@ main = hspec $ do
     describe "GrammarCard" GrammarCard.spec
     describe "Heatmap" Heatmap.spec
     describe "Ranks" Ranks.spec
+    describe "GradedStory" GradedStory.spec
     describe "Krdict" Krdict.spec
     describe "Suggest" Suggest.spec
     describe "Lookup" Lookup.spec
