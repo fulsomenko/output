@@ -37,6 +37,7 @@ import Output.Repository.EnrichWords
     , outcomeCard
     )
 import Output.Repository.Class
+import Output.API.Server (runApi, defaultApiPort)
 
 -- | Run the CLI application
 runCLI :: IO ()
@@ -54,6 +55,10 @@ runCLI = do
             Nothing -> putStrLn $ "Invalid level: " ++ levelStr ++ ". Use 1-6."
         ["lookup", wordStr] -> lookupWord wordStr
         ["enrich-words"] -> enrichWords
+        ["api"] -> runApi defaultApiPort
+        ["api", portStr] -> case reads portStr of
+            [(port, "")] | port > 0 && port < 65536 -> runApi port
+            _ -> putStrLn $ "Invalid port: " ++ portStr
         _ -> putStrLn "Unknown command. Try 'output help'"
 
 -- | Parse a TOPIK level from string
@@ -86,6 +91,7 @@ printHelp = putStr $ unlines
     , "  drill <level>     Drill for specific TOPIK level (1-6)"
     , "  lookup <word>     Look up a word in the KRDICT dictionary"
     , "  enrich-words      Backfill hollow learned cards from KRDICT (cache-first)"
+    , "  api [port]        Start the HTTP API server (default port 8091)"
     , "  help              Show this help message"
     , "  version           Show version"
     , ""

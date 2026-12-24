@@ -57,6 +57,7 @@ library
         Output.Domain.GradedStory
         Output.Domain.Reading
         Output.Domain.StorySession
+        Output.API.Server
         Output.LLM.Persona
         Output.LLM.Agent
         Output.LLM.Extractor
@@ -85,7 +86,9 @@ library
         vty-crossplatform >=0.4,
         http-client >=0.7,
         http-client-tls >=0.3.6,
-        http-types >=0.12
+        http-types >=0.12,
+        wai >=3.2,
+        warp >=3.3
     hs-source-dirs:   src
     default-language: Haskell2010
 
@@ -106,6 +109,7 @@ test-suite output-test
     import:           warnings
     type:             exitcode-stdio-1.0
     main-is:          Main.hs
+    ghc-options:      -threaded
     build-depends:
         base >=4.16 && <5,
         output,
@@ -115,7 +119,9 @@ test-suite output-test
         time >=1.9,
         containers >=0.6,
         directory >=1.3,
-        text >=1.2
+        text >=1.2,
+        http-client >=0.7,
+        http-types >=0.12
     hs-source-dirs:   test
     default-language: Haskell2010
     other-modules:
@@ -143,6 +149,7 @@ test-suite output-test
         Output.Domain.ReadingSpec
         Output.Domain.StorySessionSpec
         Output.LLM.AgentSpec
+        Output.API.ServerSpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec
