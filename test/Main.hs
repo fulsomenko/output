@@ -10,6 +10,7 @@ import qualified Output.Domain.TypesSpec as Types
 import qualified Output.Dict.CacheSpec as Cache
 import qualified Output.Repository.LearnedWordsSpec as LearnedWords
 import qualified Output.Domain.TypingWordSpec as TypingWord
+import qualified Output.Domain.ServicePortsSpec as ServicePorts
 import qualified Output.Dict.KrdictSpec as Krdict
 import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
@@ -25,6 +26,7 @@ main = hspec $ do
     describe "Cache" Cache.spec
     describe "LearnedWords" LearnedWords.spec
     describe "TypingWord" TypingWord.spec
+    describe "ServicePorts" ServicePorts.spec
     describe "Krdict" Krdict.spec
     describe "Suggest" Suggest.spec
     describe "Lookup" Lookup.spec

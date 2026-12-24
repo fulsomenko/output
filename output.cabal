@@ -31,6 +31,8 @@ library
         Output.Domain.TypingExercise
         Output.Domain.Settings
         Output.Domain.StudentProfile
+        Output.Domain.ServicePorts
+        Output.Domain.FakeServices
         Output.Repository.Class
         Output.Repository.Json
         Output.Repository.LearnedWords
@@ -111,6 +113,7 @@ test-suite output-test
         Output.Algorithm.SessionPlanSpec
         Output.Domain.ExerciseContractSpec
         Output.Domain.TypingWordSpec
+        Output.Domain.ServicePortsSpec
         Output.Domain.TypesSpec
         Output.Dict.CacheSpec
         Output.Repository.LearnedWordsSpec
