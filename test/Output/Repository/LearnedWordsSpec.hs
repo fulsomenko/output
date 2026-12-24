@@ -8,7 +8,7 @@ module Output.Repository.LearnedWordsSpec (spec) where
 
 import Test.Hspec
 
-import Output.Repository.LearnedWords (insertLearnedCard, extractedToCard)
+import Output.Repository.LearnedWords (insertLearnedCard, extractedToCard, newExtractedWords)
 import Output.Dict.Krdict (enrichCardWith, KrdictWord(..), KrdictSense(..))
 import Output.Domain.Types
     ( VocabularyCard(..)
@@ -78,7 +78,39 @@ spec = do
             vcWordGrade card `shouldBe` Nothing
             vcPronunciation card `shouldBe` Nothing
 
+    describe "newExtractedWords (dedup against existing pool)" $ do
+        it "filters words already in the pool (by Korean headword)" $
+            newExtractedWords [cardForK "사과"] [ewFor "사과", ewFor "바나나"]
+                `shouldBe` [ewFor "바나나"]
+
+        it "dedupes within a single batch" $
+            newExtractedWords [] [ewFor "사과", ewFor "사과"]
+                `shouldBe` [ewFor "사과"]
+
+        it "does not re-save a word across turns (fake repo simulation)" $ do
+            let pool0 = [] :: [VocabularyCard]
+                turn1 = newExtractedWords pool0 [ewFor "사과"]
+            turn1 `shouldBe` [ewFor "사과"]
+            let pool1 = pool0 ++ map cardForK (map ewKorean turn1)
+                turn2 = newExtractedWords pool1 [ewFor "사과"]
+            turn2 `shouldBe` []
+
+        it "yields nothing new when every word is already known" $
+            newExtractedWords [cardForK "사과", cardForK "바나나"]
+                [ewFor "사과", ewFor "바나나"] `shouldBe` []
+
   where
+    ewFor k = ExtractedWord
+        { ewKorean      = k
+        , ewWordClass   = Noun
+        , ewTranslation = "t"
+        , ewContext     = "c"
+        , ewStudentKnew = False
+        , ewExample     = Nothing
+        }
+
+    cardForK k = (baseCard (VocabularyId 1)) { korean = k }
+
     cardWithKorean vid k = (baseCard vid) { korean = k }
 
     baseCard vid = VocabularyCard

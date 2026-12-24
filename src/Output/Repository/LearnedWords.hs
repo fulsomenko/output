@@ -10,6 +10,7 @@ module Output.Repository.LearnedWords
     , saveLearnedCardRaw
     , insertLearnedCard
     , extractedToCard
+    , newExtractedWords
     ) where
 
 import Data.Aeson (encode)
@@ -24,6 +25,21 @@ import Output.Domain.Types
 import Output.Dict.Krdict (KrdictWord, buildCard, enrichCardWith)
 import Output.LLM.Extractor (ExtractedWord(..))
 import Output.Repository.Json (loadLearnedWords)
+
+-- | Filter extracted words against the existing pool (by Korean headword),
+-- returning only words not already present, deduped within the batch. Pure —
+-- the caller uses this to skip redundant KRDICT enrichment and state writes
+-- for words already learned (no duplicate saves across turns).
+newExtractedWords :: [VocabularyCard] -> [ExtractedWord] -> [ExtractedWord]
+newExtractedWords pool extracted =
+    filter (\ew -> ewKorean ew `notElem` poolNames) (dedupBatch extracted)
+  where
+    poolNames = map korean pool
+    dedupBatch = go []
+    go _ [] = []
+    go seen (ew:rest)
+        | ewKorean ew `elem` seen = go seen rest
+        | otherwise               = ew : go (ewKorean ew : seen) rest
 
 -- | Pure dedup and ID assignment: give the card one more than the highest
 -- existing learned-word ID (floor 100000, so learned words start at 100001)

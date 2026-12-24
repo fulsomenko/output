@@ -51,7 +51,7 @@ import Output.Repository.Json
     ( runJsonRepository, saveSettings
     , appendSessionNote, saveWordDefinition
     )
-import Output.Repository.LearnedWords (saveLearnedWord, saveKrdictWord)
+import Output.Repository.LearnedWords (saveLearnedWord, saveKrdictWord, newExtractedWords)
 import Output.Repository.Class (markLevelCompleted, saveVocabState, logActivity, getAllActivities)
 import Output.Algorithm.SRS (Quality(..), SRSAlgorithm(..), ratingToQuality)
 import Output.Algorithm.SpacedRepetition (defaultSM2, applySRSResult)
@@ -110,8 +110,12 @@ handleExtractionEvent :: [ExtractedWord] -> EventM Name AppState ()
 handleExtractionEvent extracted = do
     s <- get
     let level = maybe One intToLevel (settingsKoreanLevel (asSettings s))
+        -- Filter against the existing pool first: words already learned are
+        -- skipped, so no redundant KRDICT enrichment or state writes happen
+        -- and nothing new means no network/save work at all.
+        newWords = newExtractedWords (asVocabCards s) extracted
     mKey <- liftIO $ lookupEnv "KRDICT_API_KEY"
-    newCards <- liftIO $ mapM (saveExtractedWord level mKey) extracted
+    newCards <- liftIO $ mapM (saveExtractedWord level mKey) newWords
     now <- liftIO getCurrentTime
     let localNow = utcToLocalTime utc now
         saved    = [c | Just c <- newCards]
