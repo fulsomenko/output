@@ -65,11 +65,11 @@ spec = do
             enrichCardWith Nothing card `shouldBe` card
 
     describe "extractedToCard" $ do
-        it "carries the English gloss and example sentence from the extracted word" $ do
+        it "carries the English gloss and the conversation sentence as the example" $ do
             let card = extractedToCard (VocabularyId 100001) One sampleExtracted
             korean card `shouldBe` "사과"
             english card `shouldBe` ["apple"]
-            exampleSentences card `shouldBe` ["과일 이야기에서 나온 단어"]
+            exampleSentences card `shouldBe` ["나는 사과를 먹었다"]
             wordClass card `shouldBe` Noun
 
         it "leaves enrichment fields Nothing (filled later via KRDICT)" $ do
@@ -111,4 +111,5 @@ spec = do
         , ewTranslation = "apple"
         , ewContext     = "과일 이야기에서 나온 단어"
         , ewStudentKnew = False
+        , ewExample     = Just "나는 사과를 먹었다"
         }

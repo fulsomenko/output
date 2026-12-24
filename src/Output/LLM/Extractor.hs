@@ -4,6 +4,7 @@
 module Output.LLM.Extractor
     ( ExtractedWord(..)
     , extractVocabFromConversation
+    , parseExtraction
     , isSpokenOccasion
     ) where
 
@@ -24,6 +25,7 @@ data ExtractedWord = ExtractedWord
     , ewTranslation :: Text       -- In student's language
     , ewContext     :: Text       -- Why this word needs practice
     , ewStudentKnew :: Bool       -- Did the student already know it correctly?
+    , ewExample     :: Maybe Text -- Conversation sentence using the word; Nothing if none
     } deriving (Show, Eq, Generic)
 
 instance FromJSON ExtractedWord
@@ -64,6 +66,7 @@ extractionSystemPrompt lang = T.unlines
     , "MEANING: [translation in " <> showLanguage lang <> "]"
     , "CONTEXT: [one sentence: why this item needs practice]"
     , "KNEW: [yes or no]"
+    , "EXAMPLE: [one sentence from the conversation that uses this word — leave blank if the word was not used in a sentence]"
     , ""
     , "If there is nothing to extract, output only: NO_WORDS"
     , "Do not output anything else."
@@ -96,6 +99,12 @@ parseExtraction txt
         let ls    = map T.strip (T.lines block)
             field p = T.strip . T.drop (T.length p) <$>
                       listToMaybe (filter (T.isPrefixOf p) ls)
+            -- Optional field: missing or blank both yield Nothing. EXAMPLE is
+            -- not part of the required tuple, so a word is never dropped for
+            -- lacking one.
+            optField p = case field p of
+                Just v | not (T.null v) -> Just v
+                _                       -> Nothing
         in case (field "WORD:", field "CLASS:", field "MEANING:", field "CONTEXT:", field "KNEW:") of
             (Just w, Just cls, Just m, Just c, Just k) | not (T.null w) -> Just ExtractedWord
                 { ewKorean      = w
@@ -103,6 +112,7 @@ parseExtraction txt
                 , ewTranslation = m
                 , ewContext     = c
                 , ewStudentKnew = T.toLower (T.take 3 k) == "yes"
+                , ewExample     = optField "EXAMPLE:"
                 }
             _ -> Nothing
 
