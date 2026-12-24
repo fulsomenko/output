@@ -10,7 +10,7 @@ module Output.Repository.Json
     , loadSettings
     , saveSettings
     , loadLearnedWords
-    , saveLearnedWord
+
     , loadStudentProfile
     , saveStudentProfile
     , appendSessionNote
@@ -42,7 +42,6 @@ import Output.Domain.Activity (ActivityEntry(..))
 import Output.Domain.Progress (emptyUserProgress)
 import Output.Domain.Settings (AppSettings, defaultSettings)
 import Output.Domain.StudentProfile (StudentProfile(..), SessionNote(..))
-import Output.LLM.Extractor (ExtractedWord(..))
 import Output.Repository.Class
     ( ActivityRepository(..)
     , VocabularyRepository(..)
@@ -269,30 +268,6 @@ appendSessionNote note = do
 
 -- | Persist a new AI-extracted word, assigning it an ID and deduplicating.
 -- Returns the saved card (with assigned ID), or Nothing if the word already exists.
-saveLearnedWord :: TOPIK_Level -> ExtractedWord -> IO (Maybe VocabularyCard)
-saveLearnedWord level ew = do
-    existing <- loadLearnedWords
-    -- Dedup: skip if Korean text already in the list (from either source)
-    if ewKorean ew `elem` map korean existing
-        then pure Nothing
-        else do
-            let existingIds = map (\c -> let VocabularyId n = vocabId c in n) existing
-                maxId     = foldr max 100000 existingIds
-                nextId    = VocabularyId (maxId + 1)
-                newCard   = VocabularyCard
-                    { vocabId             = nextId
-                    , wordClass           = ewWordClass ew
-                    , korean              = ewKorean ew
-                    , romanization        = ""
-                    , english             = [ewTranslation ew]
-                    , topicLevel          = level
-                    , exampleSentences    = [ewContext ew]
-                    , exampleTranslations = []
-                    }
-            createDirectoryIfMissing True "data/user-data"
-            BL.writeFile "data/user-data/learned-words.json" (encode (existing ++ [newCard]))
-            pure (Just newCard)
-
 -- | Load the saved definition (target_code, sense_order) for each word.
 loadWordDefinitions :: IO (Map Text WordDefinition)
 loadWordDefinitions = do
@@ -312,3 +287,4 @@ saveWordDefinition word def = do
     defs <- loadWordDefinitions
     createDirectoryIfMissing True "data/user-data"
     BL.writeFile "data/user-data/word-definitions.json" (encode (toList (insert word def defs)))
+

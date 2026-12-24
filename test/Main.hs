@@ -8,6 +8,7 @@ import qualified Output.Algorithm.SessionPlanSpec as SessionPlan
 import qualified Output.Domain.ExerciseContractSpec as ExerciseContract
 import qualified Output.Domain.TypesSpec as Types
 import qualified Output.Dict.CacheSpec as Cache
+import qualified Output.Repository.LearnedWordsSpec as LearnedWords
 import qualified Output.Dict.KrdictSpec as Krdict
 import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
@@ -21,6 +22,7 @@ main = hspec $ do
     describe "ExerciseContract" ExerciseContract.spec
     describe "Types" Types.spec
     describe "Cache" Cache.spec
+    describe "LearnedWords" LearnedWords.spec
     describe "Krdict" Krdict.spec
     describe "Suggest" Suggest.spec
     describe "Lookup" Lookup.spec

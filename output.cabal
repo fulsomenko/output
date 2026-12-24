@@ -33,6 +33,7 @@ library
         Output.Domain.StudentProfile
         Output.Repository.Class
         Output.Repository.Json
+        Output.Repository.LearnedWords
         Output.Repository.Memory
         Output.Algorithm.SRS
         Output.Algorithm.SpacedRepetition
@@ -111,6 +112,7 @@ test-suite output-test
         Output.Domain.ExerciseContractSpec
         Output.Domain.TypesSpec
         Output.Dict.CacheSpec
+        Output.Repository.LearnedWordsSpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec

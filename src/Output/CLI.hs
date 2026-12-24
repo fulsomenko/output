@@ -23,9 +23,10 @@ import Output.Dict.Krdict
     , KrdictWord(..)
     , englishTranslation
     , krdictLookup
-    , saveKrdictWord
+
     )
 import Output.Repository.Json (runJsonRepository)
+import Output.Repository.LearnedWords (saveKrdictWord)
 import Output.Repository.Class
 
 -- | Run the CLI application

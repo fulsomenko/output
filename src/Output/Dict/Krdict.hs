@@ -38,11 +38,12 @@ module Output.Dict.Krdict
     , percentEncode
     , krdictWordClass
     , krdictToCard
+    , buildCard
+    , enrichCardWith
     , englishTranslation
     , englishTranslations
     , displayWordEntry
     , orderedSenses
-    , saveKrdictWord
     , isNoResultsError
     ) where
 
@@ -69,7 +70,6 @@ import Output.Domain.Types
     , WordClass(..)
     , WordDefinition(..)
     )
-import Output.Repository.Json (loadLearnedWords)
 
 -- | One word entry from a KRDICT search result (an <item>).
 data KrdictWord = KrdictWord
@@ -333,45 +333,42 @@ krdictToCard :: TOPIK_Level -> KrdictWord -> VocabularyCard
 krdictToCard level w = buildCard (VocabularyId (kwTargetCode w)) level w
 
 buildCard :: VocabularyId -> TOPIK_Level -> KrdictWord -> VocabularyCard
-buildCard vid level w = VocabularyCard
-    { vocabId             = vid
-    , wordClass           = krdictWordClass (kwPos w)
-    , korean              = kwWord w
-    , romanization        = ""
-    , english             = englishTranslations w
-    , topicLevel          = level
-    , exampleSentences    = []
-    , exampleTranslations = []
-    , vcKoreanDefinition  = listToMaybe (map ksDefinition (kwSenses w))
-    , vcWordGrade         = nonEmptyText (kwWordGrade w)
-    , vcPronunciation     = nonEmptyText (kwPronunciation w)
-    }
+buildCard vid level w =
+    let (def, grade, pron) = krdictEnrichFields w
+    in VocabularyCard
+        { vocabId             = vid
+        , wordClass           = krdictWordClass (kwPos w)
+        , korean              = kwWord w
+        , romanization        = ""
+        , english             = englishTranslations w
+        , topicLevel          = level
+        , exampleSentences    = []
+        , exampleTranslations = []
+        , vcKoreanDefinition  = def
+        , vcWordGrade         = grade
+        , vcPronunciation     = pron
+        }
+
+-- | Fill a card's enrichment fields from a KRDICT word. Sparse data (empty
+-- strings, missing senses) yields Nothing per field — never a crash.
+-- 'Nothing' input leaves the card unchanged.
+enrichCardWith :: Maybe KrdictWord -> VocabularyCard -> VocabularyCard
+enrichCardWith Nothing  card = card
+enrichCardWith (Just w) card =
+    let (def, grade, pron) = krdictEnrichFields w
+    in card { vcKoreanDefinition = def, vcWordGrade = grade, vcPronunciation = pron }
+
+-- | (definition, grade, pronunciation) from a KRDICT word; "" means absent.
+krdictEnrichFields :: KrdictWord -> (Maybe Text, Maybe Text, Maybe Text)
+krdictEnrichFields w =
+    ( listToMaybe (map ksDefinition (kwSenses w))
+    , nonEmptyText (kwWordGrade w)
+    , nonEmptyText (kwPronunciation w)
+    )
 
 -- | KRDICT uses "" for absent values; normalize to Nothing.
 nonEmptyText :: Text -> Maybe Text
 nonEmptyText t = if T.null t then Nothing else Just t
-
--- | Merge a KRDICT word into the learned-word store, following the same
--- de-duplication, ID assignment and persistence pattern as
--- 'Output.Repository.Json.saveLearnedWord'.
---
--- Returns 'Nothing' if the word (matched on its Korean text) is already
--- present, or 'Just' the freshly saved card on success.
-saveKrdictWord :: TOPIK_Level -> KrdictWord -> IO (Maybe VocabularyCard)
-saveKrdictWord level w = do
-    existing <- loadLearnedWords
-    let word    = kwWord w
-        already = word `elem` map korean existing
-    if already
-        then pure Nothing
-        else do
-            let existingIds = map (\c -> let VocabularyId n = vocabId c in n) existing
-                maxId    = foldr max 100000 existingIds
-                nextId   = VocabularyId (maxId + 1)
-                newCard  = buildCard nextId level w
-            createDirectoryIfMissing True "data/user-data"
-            BL.writeFile "data/user-data/learned-words.json" (encode (existing ++ [newCard]))
-            pure (Just newCard)
 
 -- ---------------------------------------------------------------------------
 -- XML parsing (hand-rolled; no external dependencies)

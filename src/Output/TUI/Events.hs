@@ -9,7 +9,7 @@ import Control.Monad.IO.Class (liftIO)
 import Control.Concurrent (forkIO)
 import Data.Char (digitToInt, toLower)
 import System.Environment (lookupEnv)
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromMaybe, isJust, listToMaybe)
 import Brick
 import Brick.BChan (BChan, writeBChan)
 import qualified Graphics.Vty as V
@@ -39,7 +39,6 @@ import Output.Dict.Krdict
     , KrdictWord(..)
     , isNoResultsError
     , krdictLookup
-    , saveKrdictWord
     )
 import Output.Dict.Suggest (loadLocalWords, suggestions)
 import Output.Domain.TypingLevel (TypingLevel(..), mainLevels, getSubLevels, hasSubLevels)
@@ -48,9 +47,10 @@ import Output.Domain.TypingExercise (TypingExerciseType(..), TypingPrompt(..), c
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Settings (AppSettings(..), Language(..))
 import Output.Repository.Json
-    ( runJsonRepository, saveSettings, saveLearnedWord
+    ( runJsonRepository, saveSettings
     , appendSessionNote, saveWordDefinition
     )
+import Output.Repository.LearnedWords (saveLearnedWord, saveKrdictWord)
 import Output.Repository.Class (markLevelCompleted, saveVocabState, logActivity, getAllActivities)
 import Output.Algorithm.SRS (Quality(..), SRSAlgorithm(..), ratingToQuality)
 import Output.Algorithm.SpacedRepetition (defaultSM2, applySRSResult)
@@ -109,7 +109,8 @@ handleExtractionEvent :: [ExtractedWord] -> EventM Name AppState ()
 handleExtractionEvent extracted = do
     s <- get
     let level = maybe One intToLevel (settingsKoreanLevel (asSettings s))
-    newCards <- liftIO $ mapM (saveLearnedWord level) extracted
+    mKey <- liftIO $ lookupEnv "KRDICT_API_KEY"
+    newCards <- liftIO $ mapM (saveExtractedWord level mKey) extracted
     now <- liftIO getCurrentTime
     let localNow = utcToLocalTime utc now
         saved    = [c | Just c <- newCards]
@@ -515,6 +516,24 @@ submitLookupQuery chan lk = do
         writeBChan chan (KrdictLookupDone (case result of
             Left  e -> Left (krdictErrorText e)
             Right w -> Right w))
+
+-- | Save one LLM-extracted word, enriched from KRDICT when an API key is
+-- available (cache-first lookup; enrichment failure is non-fatal).
+saveExtractedWord :: TOPIK_Level -> Maybe String -> ExtractedWord -> IO (Maybe VocabularyCard)
+saveExtractedWord level mKey ew = do
+    mkw <- krdictEnrichmentFor ew mKey
+    saveLearnedWord level ew mkw
+
+-- | Best-effort KRDICT entry for an extracted word. Prefers the entry whose
+-- headword matches exactly; falls back to the first result. No key, no
+-- results, or any error yields 'Nothing'.
+krdictEnrichmentFor :: ExtractedWord -> Maybe String -> IO (Maybe KrdictWord)
+krdictEnrichmentFor _ Nothing = pure Nothing
+krdictEnrichmentFor ew (Just key) = do
+    result <- lookupCached (T.pack key) (ewKorean ew)
+    pure $ case result of
+        Right ws -> listToMaybe (filter (\w -> kwWord w == ewKorean ew) ws)
+        Left _   -> Nothing
 
 -- | Save the highlighted word to the practice pool and show a feedback note.
 saveCurrentWord :: LookupState -> EventM Name AppState ()
