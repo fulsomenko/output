@@ -19,6 +19,7 @@ import qualified Output.Domain.ClozeDrillSpec as ClozeDrill
 import qualified Output.Domain.ConjugationDrillSpec as ConjugationDrill
 import qualified Output.LLM.ExtractorSpec as Extractor
 import qualified Output.Domain.GrammarCardSpec as GrammarCard
+import qualified Output.Domain.HeatmapSpec as Heatmap
 import qualified Output.Dict.KrdictSpec as Krdict
 import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
@@ -43,6 +44,7 @@ main = hspec $ do
     describe "ConjugationDrill" ConjugationDrill.spec
     describe "Extractor" Extractor.spec
     describe "GrammarCard" GrammarCard.spec
+    describe "Heatmap" Heatmap.spec
     describe "Krdict" Krdict.spec
     describe "Suggest" Suggest.spec
     describe "Lookup" Lookup.spec

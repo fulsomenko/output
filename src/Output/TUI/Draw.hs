@@ -13,7 +13,7 @@ import Data.Text (Text)
 import Data.List (sortBy, nub, intersperse)
 import Data.Maybe (catMaybes)
 import Data.Time (localDay)
-import Data.Time.Calendar (Day, diffDays)
+import Data.Time.Calendar (Day, diffDays, fromGregorian)
 import Data.Time.Format (formatTime, defaultTimeLocale)
 
 import Output.TUI.Types
@@ -21,6 +21,7 @@ import Output.Algorithm.SessionPlan (defaultSessionCap, defaultNewCardCap)
 import Output.Dict.Krdict (KrdictSense(..), KrdictTranslation(..), KrdictWord(..), englishTranslation, displayWordEntry, orderedSenses)
 import Output.Domain.Exercise (ExercisePrompt(..))
 import Output.Domain.Pronunciation (pronunciationTable, annotatePronunciation)
+import Output.Domain.Heatmap (heatmapGrid, heatmapIntensity)
 import Output.Domain.Types (TypingProgress, VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Settings (AppSettings(..), showLanguage)
@@ -284,7 +285,11 @@ drawStatsScreen s =
     padAll 2 $ vBox
         [ if null activities
             then withAttr hintAttr $ txt "No sessions recorded yet — go practice!"
-            else vBox $ zipWith (drawDayRow sel) [0..] dayGroups
+            else vBox
+                [ drawHeatmap activities
+                , fill ' '
+                , vBox $ zipWith (drawDayRow sel) [0..] dayGroups
+                ]
         , fill ' '
         , statusBar s "[↑/↓] Navigate  [Enter] Details  [Esc] Back"
         ]
@@ -297,6 +302,29 @@ groupActivitiesByDay :: [ActivityEntry] -> [(Day, [ActivityEntry])]
 groupActivitiesByDay entries =
     let days = sortBy (\a b -> compare b a) $ nub $ map (localDay . actDate) entries
     in  [(d, filter (\e -> localDay (actDate e) == d) entries) | d <- days]
+
+-- | GitHub-style 12-week activity heatmap, ending on the most recent
+-- activity day. Each column is a week; each cell is a day shaded by
+-- intensity (empty days render dim). Pure computation lives in
+-- Output.Domain.Heatmap; this only renders the matrix.
+drawHeatmap :: [ActivityEntry] -> Widget Name
+drawHeatmap activities =
+    vBox
+        [ withAttr hintAttr $ txt " Last 12 weeks "
+        , hBox (map drawWeekColumn (heatmapGrid endDate activities))
+        ]
+  where
+    endDate = foldr max (fromGregorian 1 1 1) (map (localDay . actDate) activities)
+    drawWeekColumn week = vBox (map drawCell week)
+    drawCell cell =
+        let intensity = heatmapIntensity cell
+        in withAttr (if intensity == 0 then hintAttr else correctAttr) $
+           txt (intensityChar intensity)
+    intensityChar 0 = " · "
+    intensityChar 1 = " ░ "
+    intensityChar 2 = " ▒ "
+    intensityChar 3 = " ▓ "
+    intensityChar _ = " █ "
 
 -- | Draw a generic row with consistent spacing
 drawRow :: Bool -> [Widget Name] -> [Widget Name] -> [Widget Name] -> Widget Name

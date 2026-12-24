@@ -52,6 +52,7 @@ library
         Output.Domain.ClozeDrill
         Output.Domain.ConjugationDrill
         Output.Domain.GrammarCard
+        Output.Domain.Heatmap
         Output.LLM.Persona
         Output.LLM.Agent
         Output.LLM.Extractor
@@ -132,6 +133,7 @@ test-suite output-test
         Output.Domain.ConjugationDrillSpec
         Output.LLM.ExtractorSpec
         Output.Domain.GrammarCardSpec
+        Output.Domain.HeatmapSpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec
