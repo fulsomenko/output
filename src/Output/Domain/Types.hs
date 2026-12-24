@@ -72,9 +72,14 @@ data VocabularyCard = VocabularyCard
     , topicLevel          :: TOPIK_Level
     , exampleSentences    :: [Text]
     , exampleTranslations :: [Text]
+    -- Enrichment fields (optional; absent in older JSON and seed data)
+    , vcKoreanDefinition :: Maybe Text  -- ^ verified Korean definition (KRDICT)
+    , vcWordGrade        :: Maybe Text  -- ^ KRDICT proficiency grade (초급/중급/고급)
+    , vcPronunciation    :: Maybe Text  -- ^ Korean pronunciation (hangul)
     } deriving (Show, Eq, Generic)
 
 -- wordClass defaults to Noun for existing TOPIK JSON files that lack the field.
+-- Enrichment fields are optional: missing or null parses as Nothing.
 instance FromJSON VocabularyCard where
     parseJSON = withObject "VocabularyCard" $ \o -> VocabularyCard
         <$> o .:  "vocabId"
@@ -85,6 +90,9 @@ instance FromJSON VocabularyCard where
         <*> o .:  "topicLevel"
         <*> (o .:? "exampleSentences"    .!= [])
         <*> (o .:? "exampleTranslations" .!= [])
+        <*> o .:? "vcKoreanDefinition"
+        <*> o .:? "vcWordGrade"
+        <*> o .:? "vcPronunciation"
 
 instance ToJSON VocabularyCard
 

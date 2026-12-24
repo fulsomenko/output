@@ -181,6 +181,41 @@ spec = do
             english card `shouldBe` ["tree"]
             topicLevel card `shouldBe` One
             romanization card `shouldBe` ""
+            vcKoreanDefinition card `shouldBe`
+                Just "줄기나 가지가 목질로 된 여러해살이 식물."
+            vcWordGrade card `shouldBe` Just "초급"
+            -- sample XML carries no <pronunciation> element
+            vcPronunciation card `shouldBe` Nothing
+
+        it "populates pronunciation when KRDICT supplies one" $ do
+            let w = KrdictWord
+                    { kwTargetCode    = 55
+                    , kwWord          = "사과"
+                    , kwPronunciation = "사과"
+                    , kwWordGrade     = "초급"
+                    , kwPos           = "명사"
+                    , kwLink          = ""
+                    , kwSenses        = [KrdictSense 1 "과일나무 또는 그 열매." []]
+                    }
+            let card = krdictToCard One w
+            vcKoreanDefinition card `shouldBe` Just "과일나무 또는 그 열매."
+            vcWordGrade card `shouldBe` Just "초급"
+            vcPronunciation card `shouldBe` Just "사과"
+
+        it "leaves grade and pronunciation Nothing when KRDICT gives empty strings" $ do
+            let w = KrdictWord
+                    { kwTargetCode    = 56
+                    , kwWord          = "빈단어"
+                    , kwPronunciation = ""
+                    , kwWordGrade     = ""
+                    , kwPos           = "명사"
+                    , kwLink          = ""
+                    , kwSenses        = []
+                    }
+            let card = krdictToCard One w
+            vcKoreanDefinition card `shouldBe` Nothing
+            vcWordGrade card `shouldBe` Nothing
+            vcPronunciation card `shouldBe` Nothing
 
     describe "percentEncode" $ do
         it "leaves unreserved ASCII characters as-is" $

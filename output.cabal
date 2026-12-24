@@ -107,6 +107,7 @@ test-suite output-test
         Output.Algorithm.SRSSpec
         Output.Algorithm.SessionPlanSpec
         Output.Domain.ExerciseContractSpec
+        Output.Domain.TypesSpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec

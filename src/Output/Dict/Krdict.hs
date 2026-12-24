@@ -331,7 +331,14 @@ buildCard vid level w = VocabularyCard
     , topicLevel          = level
     , exampleSentences    = []
     , exampleTranslations = []
+    , vcKoreanDefinition  = listToMaybe (map ksDefinition (kwSenses w))
+    , vcWordGrade         = nonEmptyText (kwWordGrade w)
+    , vcPronunciation     = nonEmptyText (kwPronunciation w)
     }
+
+-- | KRDICT uses "" for absent values; normalize to Nothing.
+nonEmptyText :: Text -> Maybe Text
+nonEmptyText t = if T.null t then Nothing else Just t
 
 -- | Merge a KRDICT word into the learned-word store, following the same
 -- de-duplication, ID assignment and persistence pattern as

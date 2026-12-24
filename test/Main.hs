@@ -6,6 +6,7 @@ import qualified Output.Algorithm.StreakSpec as Streak
 import qualified Output.Algorithm.SRSSpec as SRS
 import qualified Output.Algorithm.SessionPlanSpec as SessionPlan
 import qualified Output.Domain.ExerciseContractSpec as ExerciseContract
+import qualified Output.Domain.TypesSpec as Types
 import qualified Output.Dict.KrdictSpec as Krdict
 import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
@@ -17,6 +18,7 @@ main = hspec $ do
     describe "SRS" SRS.spec
     describe "SessionPlan" SessionPlan.spec
     describe "ExerciseContract" ExerciseContract.spec
+    describe "Types" Types.spec
     describe "Krdict" Krdict.spec
     describe "Suggest" Suggest.spec
     describe "Lookup" Lookup.spec
