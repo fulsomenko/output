@@ -25,6 +25,7 @@ import Output.Domain.Heatmap (heatmapGrid, heatmapIntensity)
 import Output.Domain.Ranks (rankProgress, RankProgress(..))
 import Output.Domain.Reading (readingsFor, readingTrend)
 import Output.Domain.StorySession (trendLine, PersistedStory (..))
+import Output.LLM.Grader (Verdict(..), verdictKindText)
 import Output.Domain.StoryHighlight (StorySegment (..), segmentStory)
 import Output.Domain.DailySession (SessionProgress (..), SessionGoal (..), goalReached)
 import Output.Domain.Types (TypingProgress, VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
@@ -257,18 +258,24 @@ drawInput drill = case dsMode drill of
 drawFeedback :: DrillState -> Widget Name
 drawFeedback drill = case dsShowResult drill of
     Nothing    -> emptyWidget
-    Just True  -> withAttr correctAttr $ txt "✓ Correct! Press Enter to continue"
-    Just False -> vBox
+    Just True  -> vBox $
+        [ withAttr correctAttr $ txt "✓ Correct! Press Enter to continue" ] ++ verdictLines
+    Just False -> vBox $
         [ withAttr incorrectAttr $ txt "✗ Incorrect"
         , case currentExercise of
             Just prompt -> txt $ "Expected: " <> epExpectedAnswer prompt
             Nothing     -> emptyWidget
         , txt "Press Enter to continue"
-        ]
+        ] ++ verdictLines
   where
     currentExercise = if dsCurrentIndex drill < length (dsExercises drill)
         then Just $ dsExercises drill !! dsCurrentIndex drill
         else Nothing
+    verdictLines = case dsVerdict drill of
+        Nothing -> []
+        Just v  -> [ withAttr hintAttr $
+            txt $ "LLM: " <> verdictKindText (vdKind v) <> ", suggested rating "
+               <> T.pack (show (vdRating v)) <> " — " <> vdReason v ]
 
 -- | Draw progress screen
 drawProgress :: AppState -> Widget Name

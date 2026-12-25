@@ -52,6 +52,7 @@ library
         Output.LLM.Client
         Output.LLM.Generator
         Output.LLM.Backfill
+        Output.LLM.Grader
         Output.Domain.ClozeDrill
         Output.Domain.ConjugationDrill
         Output.Domain.GrammarCard
@@ -151,6 +152,7 @@ test-suite output-test
         Output.Repository.EnrichWordsSpec
         Output.LLM.GeneratorSpec
         Output.LLM.BackfillSpec
+        Output.LLM.GraderSpec
         Output.Domain.ClozeDrillSpec
         Output.Domain.ConjugationDrillSpec
         Output.LLM.ExtractorSpec

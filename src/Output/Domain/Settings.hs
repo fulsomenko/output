@@ -38,6 +38,7 @@ data AppSettings = AppSettings
     , settingsPersonaName  :: Text        -- Instructor display name
     , settingsPersonaStyle :: Text        -- Instructor teaching style description
     , settingsSrsAlgorithm :: SchedulerKind -- SM-2 (default) or FSRS-4.5
+    , settingsGradingModel :: Maybe Text  -- LLM grader model; Nothing = use settingsOllamaModel
     } deriving (Show, Eq, Generic)
 
 -- Custom instance so new fields degrade gracefully on old settings.json files.
@@ -50,6 +51,7 @@ instance FromJSON AppSettings where
         <*> (o .:? "settingsPersonaName"  .!= defaultPersonaName)
         <*> (o .:? "settingsPersonaStyle" .!= defaultPersonaStyle)
         <*> (o .:? "settingsSrsAlgorithm" .!= SM2)
+        <*> o .:? "settingsGradingModel"
 
 instance ToJSON AppSettings
 
@@ -68,4 +70,5 @@ defaultSettings = AppSettings
     , settingsPersonaName  = defaultPersonaName
     , settingsPersonaStyle = defaultPersonaStyle
     , settingsSrsAlgorithm = SM2
+    , settingsGradingModel = Nothing
     }

@@ -81,7 +81,8 @@ import Output.Algorithm.SessionPlan
     , defaultSessionCap
     , defaultNewCardCap
     )
-import Output.LLM.Client (streamOllama, ollamaFromSettings, OllamaMessage(..))
+import Output.LLM.Client (streamOllama, ollamaFromSettings, OllamaConfig(..), OllamaMessage(..))
+import Output.LLM.Grader (gradeWith, GraderError(..), Verdict(..), verdictKindText)
 import Output.LLM.Agent (AgentTask(..), agentSystemPrompt, generateStoryPrompt, parseAssessmentLevel)
 import Output.LLM.Persona (Persona(..))
 import Output.LLM.Extractor (ExtractedWord(..), extractVocabFromConversation, isSpokenOccasion)
@@ -101,11 +102,12 @@ handleEvent _ (AppEvent (SpeakDone mErr)) = modify $ \st -> st
         Nothing -> Just "Spoken."
         Just e  -> Just e
     }
+handleEvent _ (AppEvent (GradedDone mResult)) = handleGradedEvent mResult
 handleEvent chan ev = do
     s <- get
     case asScreen s of
         MainMenuScreen          -> handleMenuEvent chan ev
-        DrillScreen             -> handleDrillEvent ev
+        DrillScreen             -> handleDrillEvent chan ev
         TypingPracticeScreen    -> handleTypingEvent ev
         TypingLevelSelectScreen -> handleLevelSelectEvent ev
         ProgressScreen          -> handleProgressEvent ev
@@ -328,41 +330,97 @@ startTodaySession = do
                     modify $ \st -> st { asDailySession = Just progress }
 
 -- | Handle drill events
-handleDrillEvent :: BrickEvent Name AppEvent -> EventM Name AppState ()
-handleDrillEvent (VtyEvent (V.EvKey V.KEsc [])) = endDrill
-handleDrillEvent ev = do
+handleDrillEvent :: BChan AppEvent -> BrickEvent Name AppEvent -> EventM Name AppState ()
+handleDrillEvent _ (VtyEvent (V.EvKey V.KEsc [])) = endDrill
+handleDrillEvent chan ev = do
     s <- get
     case asDrill s of
         Nothing -> endDrill
-        Just drill -> handleDrillMode (dsMode drill) ev
+        Just drill -> handleDrillMode chan (dsMode drill) ev
 
 -- | Handle events based on drill mode
-handleDrillMode :: DrillMode -> BrickEvent Name AppEvent -> EventM Name AppState ()
-handleDrillMode ReadingMode ev = handleReadingDrill ev
-handleDrillMode _ ev = handleWritingDrill ev
+handleDrillMode :: BChan AppEvent -> DrillMode -> BrickEvent Name AppEvent -> EventM Name AppState ()
+handleDrillMode _ ReadingMode ev = handleReadingDrill ev
+handleDrillMode chan _ ev = handleWritingDrill chan ev
 
 -- | Handle writing/typing drill events
-handleWritingDrill :: BrickEvent Name AppEvent -> EventM Name AppState ()
-handleWritingDrill (VtyEvent (V.EvKey V.KEnter [])) = do
+handleWritingDrill :: BChan AppEvent -> BrickEvent Name AppEvent -> EventM Name AppState ()
+handleWritingDrill chan (VtyEvent (V.EvKey V.KEnter [])) = do
     s <- get
     case asDrill s of
         Nothing -> pure ()
         Just drill -> case dsShowResult drill of
             Just _ -> advanceDrill  -- Move to next exercise
             Nothing -> submitAnswer  -- Check answer
-handleWritingDrill (VtyEvent (V.EvKey V.KBS [])) = do
+handleWritingDrill chan (VtyEvent (V.EvKey V.KBS [])) = do
     s <- get
     case asDrill s of
         Nothing -> pure ()
         Just drill -> when (dsShowResult drill == Nothing) $
             modify $ \st -> st { asDrill = Just $ drill { dsUserInput = T.dropEnd 1 (dsUserInput drill) } }
-handleWritingDrill (VtyEvent (V.EvKey (V.KChar c) [])) = do
+-- 'g' on a submitted answer grades it via the LLM; while typing it is a normal character.
+handleWritingDrill chan (VtyEvent (V.EvKey (V.KChar 'g') [])) = do
+    s <- get
+    case asDrill s of
+        Nothing -> pure ()
+        Just drill
+            | dsShowResult drill /= Nothing -> gradeAnswerAsync chan drill
+            | otherwise -> modify $ \st -> st
+                { asDrill = Just $ drill { dsUserInput = dsUserInput drill <> "g" } }
+handleWritingDrill chan (VtyEvent (V.EvKey (V.KChar c) [])) = do
     s <- get
     case asDrill s of
         Nothing -> pure ()
         Just drill -> when (dsShowResult drill == Nothing) $
             modify $ \st -> st { asDrill = Just $ drill { dsUserInput = dsUserInput drill <> T.singleton c } }
-handleWritingDrill _ = pure ()
+handleWritingDrill _ _ = pure ()
+
+-- | Build the Ollama config for grading: use settingsGradingModel when set,
+-- otherwise fall back to the general Ollama model.
+gradingConfig :: AppSettings -> OllamaConfig
+gradingConfig s = case settingsGradingModel s of
+    Just m  -> (ollamaFromSettings s) { ollamaModel = m }
+    Nothing -> ollamaFromSettings s
+
+-- | Grade the current answer asynchronously: fork a thread that calls Ollama
+-- and delivers the verdict as a GradedDone event. The drill never blocks.
+gradeAnswerAsync :: BChan AppEvent -> DrillState -> EventM Name AppState ()
+gradeAnswerAsync chan drill = do
+    s <- get
+    let cfg = gradingConfig (asSettings s)
+        idx = dsCurrentIndex drill
+    modify $ \st -> st { asMessage = Just "Grading..." }
+    if idx < length (dsExercises drill)
+        then do
+            let prompt   = dsExercises drill !! idx
+                question = epQuestion prompt
+                expected = epExpectedAnswer prompt
+                actual   = dsUserInput drill
+            liftIO $ void $ forkIO $ do
+                r <- gradeWith cfg question expected actual
+                writeBChan chan $ case r of
+                    Left e  -> GradedDone (Left (graderErrorText e))
+                    Right v -> GradedDone (Right v)
+        else pure ()
+
+-- | Handle the result of an async grading: store the verdict for display, or
+-- report that the exact-match grade stands when the model is unreachable.
+handleGradedEvent :: Either Text Verdict -> EventM Name AppState ()
+handleGradedEvent mResult = case mResult of
+    Right verdict -> modify $ \st -> st
+        { asDrill = fmap (\d -> d { dsVerdict = Just verdict }) (asDrill st)
+        , asMessage = Just $ "LLM: " <> verdictSummary verdict
+        }
+    Left err -> modify $ \st -> st
+        { asMessage = Just $ "Grading unavailable (" <> err <> ") — exact-match grade stands"
+        }
+  where
+    verdictSummary v = verdictKindText (vdKind v)
+                    <> " (suggested rating " <> T.pack (show (vdRating v)) <> ")"
+
+graderErrorText :: GraderError -> Text
+graderErrorText (GraderModelError e) = e
+graderErrorText (GraderMalformed e)  = e
 
 -- | Handle reading drill events
 handleReadingDrill :: BrickEvent Name AppEvent -> EventM Name AppState ()

@@ -100,6 +100,7 @@ import Output.Dict.Krdict
 import Output.LLM.Agent (AgentTask(..))
 import Output.LLM.Persona (Persona)
 import Output.LLM.Extractor (ExtractedWord)
+import Output.LLM.Grader (Verdict)
 import Output.Domain.StudentProfile (StudentProfile)
 
 -- | Widget names for focus management
@@ -165,6 +166,7 @@ data DrillState = DrillState
     , dsMode :: DrillMode                 -- Current drill mode
     , dsRevealAnswer :: Bool              -- For reading mode: reveal answer
     , dsCardStartTime :: Maybe UTCTime   -- When current card was shown (for time tracking)
+    , dsVerdict :: Maybe Verdict         -- LLM grading verdict (writing/definition-recall 'g')
     } deriving (Show, Eq, Generic)
 
 -- | Create initial drill state
@@ -179,6 +181,7 @@ initialDrillState mode exercises = DrillState
     , dsMode = mode
     , dsRevealAnswer = False
     , dsCardStartTime = Nothing
+    , dsVerdict = Nothing
     }
 
 -- | Statistics for typing practice
@@ -552,6 +555,7 @@ data AppEvent
     | LLMSummary    Text                  -- Session summary from summarization agent
     | KrdictLookupDone (Either Text [KrdictWord])  -- Async dictionary lookup result
     | SpeakDone (Maybe Text)                       -- TTS finished; Just err = failed
+    | GradedDone (Either Text Verdict)             -- LLM grading result; Left err = model failed
     deriving (Show, Eq)
 
 -- | Main application state
