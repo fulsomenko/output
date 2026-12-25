@@ -131,6 +131,7 @@ handleEvent chan ev = do
         VocabularyScreen        -> handleVocabularyEvent chan ev
         VocabWordScreen         -> handleWordDefEvent chan ev
         StoryScreen             -> handleStoryEvent chan ev
+        OnboardingScreen        -> handleOnboardingEvent ev
 
 -- | Append an incoming session note to the student profile (disk + in-memory).
 -- The note log is append-only so no past observations are ever lost.
@@ -230,6 +231,14 @@ runMenuAction chan act = case act of
     ActSettings         -> modify $ \st -> st { asScreen = SettingsScreen }
     ActHelp             -> modify $ \st -> st { asScreen = HelpScreen }
     ActQuit             -> modify $ \st -> st { asScreen = QuitConfirmScreen }
+
+-- | Handle the first-run onboarding screen: Enter starts the first session,
+-- Esc skips to the main menu.
+handleOnboardingEvent :: BrickEvent Name AppEvent -> EventM Name AppState ()
+handleOnboardingEvent (VtyEvent (V.EvKey V.KEnter [])) = startTodaySession
+handleOnboardingEvent (VtyEvent (V.EvKey V.KEsc [])) =
+    modify $ \s -> s { asScreen = MainMenuScreen }
+handleOnboardingEvent _ = pure ()
 
 -- | Count mastered (Mastered-level) words — the vocabulary count that drives
 -- ranks (see "Output.Domain.Ranks").

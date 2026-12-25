@@ -25,6 +25,7 @@ import Output.TUI.Menu
     , sectionNameAt
     , sectionItemsAt
     )
+import Output.TUI.Onboarding (onboardingHints)
 import Output.Algorithm.SessionPlan (defaultNewCardCap)
 import Output.Dict.Krdict (KrdictSense(..), KrdictTranslation(..), KrdictWord(..), englishTranslation, displayWordEntry, orderedSenses)
 import Output.Domain.Exercise (ExercisePrompt(..))
@@ -65,6 +66,7 @@ drawUI s = [ui]
         StatsScreen -> drawStatsScreen s
         DayDetailScreen -> drawDayDetail s
         HelpScreen -> drawHelp s
+        OnboardingScreen -> drawOnboarding s
         QuitConfirmScreen -> drawQuitConfirm
         LLMChatScreen -> case asLLMChat s of
             Just chat -> drawLLMChat s chat
@@ -561,6 +563,18 @@ drawDetailRow entry =
     wpmWidget = case perfWpm (actPerformance entry) of
         Just w  -> [withAttr statsAttr $ txt $ T.pack (show w) <> "wpm"]
         Nothing -> []
+
+-- | Draw the first-run onboarding screen shown when there is no progress yet.
+drawOnboarding :: AppState -> Widget Name
+drawOnboarding s =
+    withBorderStyle unicodeBold $
+    borderWithLabel (withAttr titleAttr $ txt " Welcome ") $
+    padAll 2 $ vBox
+        [ withAttr titleAttr $ txt "Let's set up your Korean learning journey"
+        , padTop (Pad 1) $ vBox (map (\h -> txt ("  " <> h)) onboardingHints)
+        , fill ' '
+        , statusBar s "[Enter] Start first session  [Esc] Skip"
+        ]
 
 -- | Draw help screen
 drawHelp :: AppState -> Widget Name

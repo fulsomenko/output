@@ -140,6 +140,7 @@ data Screen
     | VocabularyScreen
     | VocabWordScreen
     | StoryScreen
+    | OnboardingScreen
     deriving (Show, Eq)
 
 -- | Mode of the drill exercise

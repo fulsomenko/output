@@ -17,6 +17,7 @@ import System.Environment (lookupEnv)
 import Output.TUI.Types
 import Output.TUI.Draw (drawUI)
 import Output.TUI.Events (handleEvent)
+import Output.TUI.Onboarding (isEmptyState)
 import Output.Repository.Json (runJsonRepository, loadSettings, loadLearnedWords, loadStudentProfile, loadWordDefinitions, loadDailySession)
 import Output.Domain.Settings (AppSettings(..))
 import Output.Repository.Class
@@ -99,6 +100,7 @@ runTUI = do
             , asTypingWords    = typingWords
             , asTypingProgress = typingProgress
             , asVocabStates    = vocabStates
+            , asScreen         = if isEmptyState vocabStates activities then OnboardingScreen else MainMenuScreen
             , asDueCards       = dueCards
             , asDailyStreak    = srLength streak
             , asStreakGrace    = srGraceUsed streak
