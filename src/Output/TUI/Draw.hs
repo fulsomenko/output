@@ -17,7 +17,7 @@ import Data.Time.Calendar (Day, diffDays, fromGregorian)
 import Data.Time.Format (formatTime, defaultTimeLocale)
 
 import Output.TUI.Types
-import Output.Algorithm.SessionPlan (defaultSessionCap, defaultNewCardCap)
+import Output.Algorithm.SessionPlan (defaultNewCardCap)
 import Output.Dict.Krdict (KrdictSense(..), KrdictTranslation(..), KrdictWord(..), englishTranslation, displayWordEntry, orderedSenses)
 import Output.Domain.Exercise (ExercisePrompt(..))
 import Output.Domain.Pronunciation (pronunciationTable, annotatePronunciation)
@@ -113,7 +113,7 @@ drawMenuItems s = vBox $ zipWith (drawMenuItem (asMenuIndex s)) [0..] menuOption
     -- due cards first, then up to defaultNewCardCap new cards within the cap.
     unlearnedCount = length [ () | c <- asVocabCards s
                                  , not (Map.member (vocabId c) (asVocabStates s)) ]
-    newCount = min (min defaultNewCardCap (max 0 (defaultSessionCap - dueCount))) unlearnedCount
+    newCount = min (min defaultNewCardCap (max 0 (sgReviewTarget (settingsSessionGoal settings) - dueCount))) unlearnedCount
     todayLabel = "Today's Session (" <> T.pack (show dueCount) <> " due, "
                  <> T.pack (show newCount) <> " new)"
     settings = asSettings s
@@ -859,9 +859,14 @@ drawSettings s =
             , padTop (Pad 1) $ withAttr hintAttr hBorder
             , padTop (Pad 1) $ row "Ollama host"  (settingsOllamaHost settings)
             , padTop (Pad 1) $ row "Ollama model" (settingsOllamaModel settings)
+            , padTop (Pad 1) $ withAttr hintAttr hBorder
+            , padTop (Pad 1) $ goalRow s
             ]
         , fill ' '
-        , statusBar s "[L] Toggle language  [P] Persona  [Esc] Back"
+        , case asMessage s of
+            Just msg -> padLeftRight 1 $ withAttr hintAttr $ txt msg
+            Nothing  -> emptyWidget
+        , statusBar s "[L] Toggle language  [P] Persona  [G] Goal reviews  [M] Goal minutes  [Esc] Back"
         ]
   where
     settings = asSettings s
@@ -869,6 +874,23 @@ drawSettings s =
         [ withAttr hintAttr $ txt $ padRight' 16 label <> "  "
         , withAttr statsAttr $ txt value
         ]
+    goalRow st =
+        let goal' = settingsSessionGoal (asSettings st)
+            bufFor f = case asGoalEdit st of
+                Just (g, b) | g == f -> Just b
+                _                    -> Nothing
+            revDisplay = case bufFor GoalEditReviews of
+                Just b  -> b <> "\9474 reviews"
+                Nothing -> T.pack (show (sgReviewTarget goal')) <> " reviews"
+            minDisplay = case bufFor GoalEditMinutes of
+                Just b  -> b <> "\9474 min"
+                Nothing -> T.pack (show (sgMinuteBudget goal')) <> " min"
+            editing = asGoalEdit st /= Nothing
+            valAttr = if editing then promptAttr else statsAttr
+        in hBox
+            [ withAttr hintAttr $ txt $ padRight' 16 "Daily goal" <> "  "
+            , withAttr valAttr $ txt $ revDisplay <> " / " <> minDisplay
+            ]
     padRight' n t = t <> T.replicate (max 0 (n - T.length t)) " "
 
 -- | Draw the persona customisation screen.

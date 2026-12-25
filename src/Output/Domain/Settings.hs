@@ -13,6 +13,8 @@ import Data.Text (Text)
 import Data.Aeson (FromJSON(..), ToJSON, withObject, (.:), (.:?), (.!=))
 import GHC.Generics (Generic)
 
+import Output.Domain.DailySession (SessionGoal (..), defaultSessionGoal)
+
 data Language = English | Swedish
     deriving (Show, Eq, Ord, Generic)
 
@@ -39,6 +41,7 @@ data AppSettings = AppSettings
     , settingsPersonaStyle :: Text        -- Instructor teaching style description
     , settingsSrsAlgorithm :: SchedulerKind -- SM-2 (default) or FSRS-4.5
     , settingsGradingModel :: Maybe Text  -- LLM grader model; Nothing = use settingsOllamaModel
+    , settingsSessionGoal  :: SessionGoal -- learner-set daily goal (reviews + minutes)
     } deriving (Show, Eq, Generic)
 
 -- Custom instance so new fields degrade gracefully on old settings.json files.
@@ -52,6 +55,7 @@ instance FromJSON AppSettings where
         <*> (o .:? "settingsPersonaStyle" .!= defaultPersonaStyle)
         <*> (o .:? "settingsSrsAlgorithm" .!= SM2)
         <*> o .:? "settingsGradingModel"
+        <*> (o .:? "settingsSessionGoal" .!= defaultSessionGoal)
 
 instance ToJSON AppSettings
 
@@ -71,4 +75,5 @@ defaultSettings = AppSettings
     , settingsPersonaStyle = defaultPersonaStyle
     , settingsSrsAlgorithm = SM2
     , settingsGradingModel = Nothing
+    , settingsSessionGoal  = defaultSessionGoal
     }

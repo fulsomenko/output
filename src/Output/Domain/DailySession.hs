@@ -7,6 +7,7 @@
 module Output.Domain.DailySession
     ( SessionGoal (..)
     , defaultSessionGoal
+    , validateSessionGoal
     , SessionProgress (..)
     , newSessionProgress
     , recordReview
@@ -38,6 +39,26 @@ defaultSessionGoal = SessionGoal
     { sgReviewTarget = 10
     , sgMinuteBudget = 15
     }
+
+-- | Sane bounds for a learner-set goal, used to validate settings input.
+minReviewTarget, maxReviewTarget :: Int
+minReviewTarget = 1
+maxReviewTarget = 100
+
+minMinuteBudget, maxMinuteBudget :: Int
+minMinuteBudget = 1
+maxMinuteBudget = 240
+
+-- | Validate a learner-set goal (review target + minute budget) before it is
+-- persisted. Returns the goal when both values are within bounds, or a
+-- human-readable error naming the offending field. Pure — no IO.
+validateSessionGoal :: Int -> Int -> Either Text SessionGoal
+validateSessionGoal target minutes
+    | target < minReviewTarget  = Left "review target must be at least 1"
+    | target > maxReviewTarget  = Left "review target must be at most 100"
+    | minutes < minMinuteBudget = Left "minute budget must be at least 1"
+    | minutes > maxMinuteBudget = Left "minute budget must be at most 240"
+    | otherwise                 = Right (SessionGoal target minutes)
 
 -- | Progress towards a goal within one session. Persists across restarts
 -- (Aeson instances), so an in-progress session is resumable.

@@ -27,6 +27,8 @@ module Output.TUI.Types
     , initialLLMChatState
       -- * Persona Edit
     , PersonaEditField(..)
+      -- * Goal Edit
+    , GoalEditField(..)
       -- * Dictionary Lookup
     , LookupStatus(..)
     , LookupState(..)
@@ -308,6 +310,10 @@ data InputMode = NormalMode | InsertMode
 data PersonaEditField = PersonaEditName | PersonaEditStyle
     deriving (Show, Eq)
 
+-- | Which part of the daily goal is being edited on the settings screen.
+data GoalEditField = GoalEditReviews | GoalEditMinutes
+    deriving (Show, Eq)
+
 -- | Status of the dictionary lookup screen.
 data LookupStatus
     = LookupIdle                      -- No lookup run yet
@@ -584,6 +590,7 @@ data AppState = AppState
     , asLLMChat       :: Maybe LLMChatState             -- Active AI lesson chat
     , asSettings      :: AppSettings                    -- Language, level, Ollama config
     , asPersonaEdit   :: Maybe (PersonaEditField, Text) -- Active persona field edit
+    , asGoalEdit      :: Maybe (GoalEditField, Text)    -- Active daily-goal field edit
     , asStudentProfile :: Maybe StudentProfile          -- Cumulative student brief
     , asLookup :: Maybe LookupState                      -- Active dictionary lookup session
     , asVocabWord :: Maybe WordDefState                  -- Active vocabulary word-definition view
@@ -620,6 +627,7 @@ initialAppState = AppState
     , asLLMChat        = Nothing
     , asSettings       = defaultSettings
     , asPersonaEdit    = Nothing
+    , asGoalEdit       = Nothing
     , asStudentProfile = Nothing
     , asLookup         = Nothing
     , asVocabWord      = Nothing

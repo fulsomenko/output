@@ -12,7 +12,7 @@ import System.Process (callProcess)
 import System.Directory (removeFile, doesFileExist)
 import Data.List (maximumBy)
 import Data.Ord (comparing)
-import Data.Char (digitToInt, toLower)
+import Data.Char (digitToInt, isDigit, toLower)
 import System.Environment (lookupEnv)
 import Data.Maybe (fromMaybe, isJust, listToMaybe)
 import Brick
@@ -22,6 +22,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Time (getCurrentTime, utcToLocalTime, utc, localDay, diffUTCTime)
 import Data.Time.Format (formatTime, defaultTimeLocale)
+import Text.Read (readMaybe)
 import qualified Data.Map as Map
 
 import Output.TUI.Types
@@ -65,8 +66,8 @@ import Output.Domain.StorySession
 import Output.Domain.GradedStory (readingActivityEntry)
 import Output.Repository.LearnedWords (saveLearnedWord, saveKrdictWordWithExample, newExtractedWords)
 import Output.Domain.DailySession
-    ( SessionProgress (..), defaultSessionGoal, newSessionProgress, recordReview
-    , goalReached, completionSummary )
+    ( SessionProgress (..), SessionGoal (..), newSessionProgress
+    , recordReview, goalReached, completionSummary, validateSessionGoal )
 import Output.Domain.StoryHighlight (segmentStory, storySentenceFor, unknownWords)
 import Output.Domain.Speech (espeakCommand, playerCommands, speechTempPath)
 import Output.Repository.Class (markLevelCompleted, saveVocabState, logActivity, getAllActivities)
@@ -78,7 +79,6 @@ import Output.Algorithm.SessionPlan
     , planSession
     , planToPrompts
     , aboutToForget
-    , defaultSessionCap
     , defaultNewCardCap
     )
 import Output.LLM.Client (streamOllama, ollamaFromSettings, OllamaConfig(..), OllamaMessage(..))
@@ -305,9 +305,10 @@ startTodaySession = do
                 cardMap = Map.fromList [(vocabId c, c) | c <- cards]
                 newCandidates = [ vocabId c | c <- cards
                                           , not (Map.member (vocabId c) (asVocabStates s)) ]
+                goal = settingsSessionGoal (asSettings s)
                 config = SessionConfig
                     { scToday      = now
-                    , scSessionCap = defaultSessionCap
+                    , scSessionCap = sgReviewTarget goal
                     , scNewCardCap = defaultNewCardCap
                     }
                 plan    = planSession config states newCandidates
@@ -322,7 +323,7 @@ startTodaySession = do
                             | not (goalReached saved)
                             , Just started <- spStartedAt saved
                             , localDay started == localDay now -> pure saved
-                        _ -> pure (newSessionProgress defaultSessionGoal now)
+                        _ -> pure (newSessionProgress goal now)
                     liftIO $ saveDailySession progress
                     let drill = (initialDrillState (exerciseTypeToDrillMode (epExerciseType p)) prompts)
                                     { dsCardStartTime = Just utcNow }
@@ -1098,23 +1099,80 @@ sendChatMessage chan = do
 
 -- | Handle settings screen events.
 handleSettingsEvent :: BrickEvent Name AppEvent -> EventM Name AppState ()
-handleSettingsEvent (VtyEvent (V.EvKey V.KEsc [])) =
-    modify $ \s -> s { asScreen = MainMenuScreen }
-handleSettingsEvent (VtyEvent (V.EvKey V.KEnter [])) =
-    modify $ \s -> s { asScreen = MainMenuScreen }
--- L toggles language
-handleSettingsEvent (VtyEvent (V.EvKey (V.KChar 'l') [])) = do
+-- Esc: cancel goal editing when active, otherwise leave the settings screen
+handleSettingsEvent (VtyEvent (V.EvKey V.KEsc [])) = do
     s <- get
-    let old = asSettings s
-        new = old { settingsLanguage = case settingsLanguage old of
-                        English -> Swedish
-                        Swedish -> English
-                  }
-    liftIO $ saveSettings new
-    modify $ \st -> st { asSettings = new }
-handleSettingsEvent (VtyEvent (V.EvKey (V.KChar 'p') [])) =
-    modify $ \s -> s { asScreen = PersonaScreen }
+    case asGoalEdit s of
+        Just _  -> modify $ \st -> st { asGoalEdit = Nothing }
+        Nothing -> modify $ \st -> st { asScreen = MainMenuScreen }
+-- Enter: confirm the goal edit when active, otherwise leave the settings screen
+handleSettingsEvent (VtyEvent (V.EvKey V.KEnter [])) = do
+    s <- get
+    case asGoalEdit s of
+        Just (field, buf) -> commitGoalEdit field buf
+        Nothing           -> modify $ \st -> st { asScreen = MainMenuScreen }
+-- Characters: digits extend the goal buffer while editing; otherwise 'l'
+-- toggles language, 'p' opens persona, 'g'/'m' start goal editing
+handleSettingsEvent (VtyEvent (V.EvKey (V.KChar c) [])) = do
+    s <- get
+    case asGoalEdit s of
+        Just (field, buf)
+            | isDigit c   -> modify $ \st -> st { asGoalEdit = Just (field, buf <> T.singleton c) }
+            | otherwise   -> pure ()
+        Nothing -> case c of
+            'l' -> do
+                let old = asSettings s
+                    new = old { settingsLanguage = case settingsLanguage old of
+                                    English -> Swedish
+                                    Swedish -> English
+                              }
+                liftIO $ saveSettings new
+                modify $ \st -> st { asSettings = new }
+            'p' -> modify $ \st -> st { asScreen = PersonaScreen }
+            'g' -> startGoalEdit GoalEditReviews
+            'm' -> startGoalEdit GoalEditMinutes
+            _   -> pure ()
+-- Backspace trims the goal buffer while editing
+handleSettingsEvent (VtyEvent (V.EvKey V.KBS [])) =
+    modify $ \s -> case asGoalEdit s of
+        Nothing           -> s
+        Just (field, buf) -> s { asGoalEdit = Just (field, T.dropEnd 1 buf) }
 handleSettingsEvent _ = pure ()
+
+-- | Seed the goal edit buffer from the configured goal.
+startGoalEdit :: GoalEditField -> EventM Name AppState ()
+startGoalEdit field = do
+    s <- get
+    let goal = settingsSessionGoal (asSettings s)
+        seed = case field of
+            GoalEditReviews -> T.pack (show (sgReviewTarget goal))
+            GoalEditMinutes -> T.pack (show (sgMinuteBudget goal))
+    modify $ \st -> st { asGoalEdit = Just (field, seed) }
+
+-- | Parse and validate the edited goal field; persist on success.
+commitGoalEdit :: GoalEditField -> Text -> EventM Name AppState ()
+commitGoalEdit field buf = do
+    s <- get
+    let settings = asSettings s
+        goal = settingsSessionGoal settings
+    case readMaybe (T.unpack buf) :: Maybe Int of
+        Nothing ->
+            modify $ \st -> st { asMessage = Just "Goal must be a number" }
+        Just newValue ->
+            let (reviews, minutes) = case field of
+                    GoalEditReviews -> (newValue, sgMinuteBudget goal)
+                    GoalEditMinutes -> (sgReviewTarget goal, newValue)
+            in case validateSessionGoal reviews minutes of
+                Left err ->
+                    modify $ \st -> st { asMessage = Just err }
+                Right newGoal -> do
+                    let newSettings = settings { settingsSessionGoal = newGoal }
+                    liftIO $ saveSettings newSettings
+                    modify $ \st -> st
+                        { asSettings = newSettings
+                        , asGoalEdit = Nothing
+                        , asMessage  = Just "Daily goal saved"
+                        }
 
 -- | Handle persona screen events.
 handlePersonaEvent :: BrickEvent Name AppEvent -> EventM Name AppState ()

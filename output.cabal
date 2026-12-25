@@ -164,6 +164,7 @@ test-suite output-test
         Output.Domain.StorySessionSpec
         Output.Domain.StoryHighlightSpec
         Output.Domain.DailySessionSpec
+        Output.Domain.SettingsSpec
         Output.Domain.SpeechSpec
         Output.LLM.AgentSpec
         Output.API.ServerSpec

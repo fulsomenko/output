@@ -6,6 +6,9 @@
 module Output.Domain.DailySessionSpec (spec) where
 
 import Data.Aeson (FromJSON, ToJSON, eitherDecode, encode)
+import Data.Either (isLeft)
+import Data.Text (Text)
+import qualified Data.Text as T
 import Data.Time (LocalTime, UTCTime (..), utcToLocalTime, utc, fromGregorian, secondsToDiffTime)
 import Test.Hspec
 
@@ -86,6 +89,37 @@ spec = do
             case aesonRoundTrip (recordReview True (newSessionProgress goal now)) of
                 Nothing -> expectationFailure "round-trip failed"
                 Just p  -> p `shouldBe` recordReview True (newSessionProgress goal now)
+
+    describe "validateSessionGoal" $ do
+        it "accepts a goal within bounds" $
+            validateSessionGoal 10 15 `shouldBe` Right (SessionGoal 10 15)
+
+        it "accepts the minimum values" $
+            validateSessionGoal 1 1 `shouldBe` Right (SessionGoal 1 1)
+
+        it "accepts the maximum values" $
+            validateSessionGoal 100 240 `shouldBe` Right (SessionGoal 100 240)
+
+        it "rejects a zero review target" $
+            validateSessionGoal 0 15 `shouldSatisfy` isLeft
+
+        it "rejects a negative review target" $
+            validateSessionGoal (-5) 15 `shouldSatisfy` isLeft
+
+        it "rejects a review target above the maximum" $
+            validateSessionGoal 101 15 `shouldSatisfy` isLeft
+
+        it "rejects a zero minute budget" $
+            validateSessionGoal 10 0 `shouldSatisfy` isLeft
+
+        it "rejects a minute budget above the maximum" $
+            validateSessionGoal 10 241 `shouldSatisfy` isLeft
+
+        it "names the offending field in the error" $ do
+            let err = either id (const "") (validateSessionGoal 0 15 :: Either Text SessionGoal)
+            err `shouldSatisfy` ("review target" `T.isInfixOf`)
+            let err2 = either id (const "") (validateSessionGoal 10 0 :: Either Text SessionGoal)
+            err2 `shouldSatisfy` ("minute budget" `T.isInfixOf`)
 
 aesonRoundTrip :: (ToJSON a, FromJSON a) => a -> Maybe a
 aesonRoundTrip x = case eitherDecode (encode x) of
