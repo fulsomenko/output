@@ -564,6 +564,7 @@ drawHelp s =
         , padTop (Pad 1) $ vBox
             [ txt "  Enter/r     - Log reading, read again"
             , txt "  g           - Generate a new story"
+            , txt "  s           - Speak the story / word aloud (espeak-ng)"
             , txt "  n/p         - Cycle unknown (highlighted) words"
             , txt "  Space       - Look up the highlighted word in KRDICT"
             , txt "                (saving attaches the story sentence as an example)"
@@ -633,7 +634,7 @@ drawStory s st =
   where
     hints = case ssGenerating st of
         True  -> "[Esc] Cancel"
-        False -> "[Enter/r] Read again  [g] New story  [n/p] New word  [Space] Look up  [j/k] Scroll  [Esc] Back"
+        False -> "[Enter/r] Read again  [g] New story  [n/p] New word  [Space] Look up  [s] Speak  [j/k] Scroll  [Esc] Back"
 
     storyBody
         | ssGenerating st =

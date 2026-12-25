@@ -7,6 +7,9 @@ module Output.TUI.Events
 import Control.Monad (when, void)
 import Control.Monad.IO.Class (liftIO)
 import Control.Concurrent (forkIO)
+import Control.Exception (try, SomeException)
+import System.Process (callProcess)
+import System.Directory (removeFile, doesFileExist)
 import Data.List (maximumBy)
 import Data.Ord (comparing)
 import Data.Char (digitToInt, toLower)
@@ -65,6 +68,7 @@ import Output.Domain.DailySession
     ( SessionProgress (..), defaultSessionGoal, newSessionProgress, recordReview
     , goalReached, completionSummary )
 import Output.Domain.StoryHighlight (segmentStory, storySentenceFor, unknownWords)
+import Output.Domain.Speech (espeakCommand, playerCommands, speechTempPath)
 import Output.Repository.Class (markLevelCompleted, saveVocabState, logActivity, getAllActivities)
 import Output.Algorithm.SRS (Quality(..), SRSAlgorithm(..), ratingToQuality)
 import Output.Algorithm.SpacedRepetition (defaultSM2, applySRSResult)
@@ -91,6 +95,11 @@ import qualified Data.Set as Set
 handleEvent :: BChan AppEvent -> BrickEvent Name AppEvent -> EventM Name AppState ()
 handleEvent _ (AppEvent (LLMSummary summary))      = handleSummaryEvent summary
 handleEvent _ (AppEvent (LLMExtraction extracted)) = handleExtractionEvent extracted
+handleEvent _ (AppEvent (SpeakDone mErr)) = modify $ \st -> st
+    { asMessage = case mErr of
+        Nothing -> Just "Spoken."
+        Just e  -> Just e
+    }
 handleEvent chan ev = do
     s <- get
     case asScreen s of
@@ -108,7 +117,7 @@ handleEvent chan ev = do
         PersonaScreen           -> handlePersonaEvent ev
         LookupScreen            -> handleLookupEvent chan ev
         VocabularyScreen        -> handleVocabularyEvent chan ev
-        VocabWordScreen         -> handleWordDefEvent ev
+        VocabWordScreen         -> handleWordDefEvent chan ev
         StoryScreen             -> handleStoryEvent chan ev
 
 -- | Append an incoming session note to the student profile (disk + in-memory).
@@ -438,6 +447,41 @@ recordAndAdvance quality = do
                     }
             put $ s { asDrill = Just newDrill }
             advanceDrill
+
+-- | Speak Korean text aloud via espeak-ng (listening practice). Synthesis
+-- and playback run in a forked thread so the TUI never blocks; the outcome
+-- arrives as a SpeakDone event. Falls back gracefully when espeak-ng or any
+-- audio player is missing.
+speakText :: BChan AppEvent -> Text -> EventM Name AppState ()
+speakText chan text = do
+    modify $ \st -> st { asMessage = Just "Speaking..." }
+    liftIO $ void $ forkIO $ do
+        played <- case espeakCommand speechTempPath text of
+            (prog:args) -> do
+                r <- try $ callProcess prog args
+                case (r :: Either SomeException ()) of
+                    Left _  -> pure False
+                    Right _ -> do
+                        ok <- playFirstAvailable speechTempPath
+                        _ <- try (removeFile speechTempPath) :: IO (Either SomeException ())
+                        pure ok
+            [] -> pure False
+        writeBChan chan (SpeakDone
+            (if played then Nothing
+             else Just "Speech failed — is espeak-ng installed? (nix shell nixpkgs#espeak-ng)"))
+
+-- | Try each player command in order; the first that runs wins.
+playFirstAvailable :: FilePath -> IO Bool
+playFirstAvailable wavPath = go (playerCommands wavPath)
+  where
+    go [] = pure False
+    go (cmd:rest) = case cmd of
+        (prog:progArgs) -> do
+            r <- try $ callProcess prog progArgs
+            case (r :: Either SomeException ()) of
+                Right _ -> pure True
+                Left _  -> go rest
+        [] -> go rest
 
 -- | Record one review towards the daily goal (if a session is active) and
 -- persist it, so an in-progress session survives restarts.
@@ -1194,23 +1238,28 @@ submitWordLookup chan card = do
 -- | Handle the word-definition view: the async KRDICT result arrives on the
 -- shared channel, after which j/k move the definition highlight, Enter or
 -- Space saves the highlighted one for this word, and Esc returns to the list.
-handleWordDefEvent :: BrickEvent Name AppEvent -> EventM Name AppState ()
+handleWordDefEvent :: BChan AppEvent -> BrickEvent Name AppEvent -> EventM Name AppState ()
 -- Async result: fold it into the view state.
-handleWordDefEvent (AppEvent (KrdictLookupDone outcome)) = do
+handleWordDefEvent _ (AppEvent (KrdictLookupDone outcome)) = do
     s <- get
     case asVocabWord s of
         Nothing -> pure ()
         Just wd -> modify $ \st -> st
                      { asVocabWord = Just (applyWordDefOutcome outcome wd) }
-handleWordDefEvent (VtyEvent (V.EvKey (V.KChar 'j') [])) = bumpDefCursor 1
-handleWordDefEvent (VtyEvent (V.EvKey V.KDown  []))      = bumpDefCursor 1
-handleWordDefEvent (VtyEvent (V.EvKey (V.KChar 'k') [])) = bumpDefCursor (-1)
-handleWordDefEvent (VtyEvent (V.EvKey V.KUp   []))       = bumpDefCursor (-1)
-handleWordDefEvent (VtyEvent (V.EvKey (V.KChar ' ') [])) = saveSelectedDefinition
-handleWordDefEvent (VtyEvent (V.EvKey V.KEnter  []))     = saveSelectedDefinition
-handleWordDefEvent (VtyEvent (V.EvKey V.KEsc  [])) =
+handleWordDefEvent _ (VtyEvent (V.EvKey (V.KChar 'j') [])) = bumpDefCursor 1
+handleWordDefEvent _ (VtyEvent (V.EvKey V.KDown  []))      = bumpDefCursor 1
+handleWordDefEvent _ (VtyEvent (V.EvKey (V.KChar 'k') [])) = bumpDefCursor (-1)
+handleWordDefEvent _ (VtyEvent (V.EvKey V.KUp   []))       = bumpDefCursor (-1)
+handleWordDefEvent _ (VtyEvent (V.EvKey (V.KChar ' ') [])) = saveSelectedDefinition
+handleWordDefEvent _ (VtyEvent (V.EvKey V.KEnter  []))     = saveSelectedDefinition
+handleWordDefEvent chan (VtyEvent (V.EvKey (V.KChar 's') [])) = do
+    s <- get
+    case asVocabWord s of
+        Just wd -> speakText chan (wdsWord wd)
+        Nothing -> pure ()
+handleWordDefEvent _ (VtyEvent (V.EvKey V.KEsc  [])) =
     modify $ \st -> st { asScreen = VocabularyScreen, asVocabWord = Nothing }
-handleWordDefEvent _ = pure ()
+handleWordDefEvent _ _ = pure ()
 
 -- | Move the definition highlight by one (clamped).
 bumpDefCursor :: Int -> EventM Name AppState ()
@@ -1742,6 +1791,12 @@ handleStoryEvent _ (VtyEvent (V.EvKey V.KUp []))         = scrollStory (-1)
 handleStoryEvent _ (VtyEvent (V.EvKey (V.KChar 'n') [])) = moveStoryCursor 1
 handleStoryEvent _ (VtyEvent (V.EvKey (V.KChar 'p') [])) = moveStoryCursor (-1)
 handleStoryEvent chan (VtyEvent (V.EvKey (V.KChar ' ') [])) = openStoryWordLookup chan
+-- OUT-35/listening: speak the whole story.
+handleStoryEvent chan (VtyEvent (V.EvKey (V.KChar 's') [])) = do
+    s <- get
+    case asStory s of
+        Just st | Just story <- ssCurrent st -> speakText chan (psText story)
+        _ -> pure ()
 handleStoryEvent _ _ = pure ()
 
 -- | "Read again": log the reading that just finished, then restart the

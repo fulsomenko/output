@@ -43,6 +43,9 @@
             curl
 
             pkg-config
+
+            # Offline Korean TTS for listening practice ('s' on story/word screens)
+            espeak-ng
           ];
 
           shellHook = ''

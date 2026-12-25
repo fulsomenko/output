@@ -551,6 +551,7 @@ data AppEvent
     | LLMExtraction [ExtractedWord]       -- Vocabulary extracted from last turn
     | LLMSummary    Text                  -- Session summary from summarization agent
     | KrdictLookupDone (Either Text [KrdictWord])  -- Async dictionary lookup result
+    | SpeakDone (Maybe Text)                       -- TTS finished; Just err = failed
     deriving (Show, Eq)
 
 -- | Main application state

@@ -24,6 +24,7 @@ import qualified Output.Domain.RanksSpec as Ranks
 import qualified Output.Domain.GradedStorySpec as GradedStory
 import qualified Output.Domain.ReadingSpec as Reading
 import qualified Output.Domain.DailySessionSpec as DailySession
+import qualified Output.Domain.SpeechSpec as Speech
 import qualified Output.Domain.StoryHighlightSpec as StoryHighlight
 import qualified Output.Domain.StorySessionSpec as StorySession
 import qualified Output.LLM.AgentSpec as Agent
@@ -58,6 +59,7 @@ main = hspec $ do
     describe "GradedStory" GradedStory.spec
     describe "Reading" Reading.spec
     describe "DailySession" DailySession.spec
+    describe "Speech" Speech.spec
     describe "StoryHighlight" StoryHighlight.spec
     describe "StorySession" StorySession.spec
     describe "Agent" Agent.spec
