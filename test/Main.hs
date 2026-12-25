@@ -37,6 +37,7 @@ import qualified Output.API.ReviewSpec as ApiReview
 import qualified Output.Dict.KrdictSpec as Krdict
 import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
+import qualified Output.TUI.MenuSpec as Menu
 
 main :: IO ()
 main = hspec $ do
@@ -76,3 +77,4 @@ main = hspec $ do
     describe "Krdict" Krdict.spec
     describe "Suggest" Suggest.spec
     describe "Lookup" Lookup.spec
+    describe "Menu" Menu.spec

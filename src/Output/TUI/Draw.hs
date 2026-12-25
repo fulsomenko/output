@@ -17,6 +17,14 @@ import Data.Time.Calendar (Day, diffDays, fromGregorian)
 import Data.Time.Format (formatTime, defaultTimeLocale)
 
 import Output.TUI.Types
+import Output.TUI.Menu
+    ( MenuAction (..)
+    , MenuCursor (..)
+    , menuSections
+    , sectionName
+    , sectionNameAt
+    , sectionItemsAt
+    )
 import Output.Algorithm.SessionPlan (defaultNewCardCap)
 import Output.Dict.Krdict (KrdictSense(..), KrdictTranslation(..), KrdictWord(..), englishTranslation, displayWordEntry, orderedSenses)
 import Output.Domain.Exercise (ExercisePrompt(..))
@@ -100,13 +108,54 @@ drawMainMenu s =
         , case asMessage s of
             Just msg -> padLeftRight 1 $ withAttr hintAttr $ txt msg
             Nothing  -> emptyWidget
-        , statusBar s "[↑/↓] Navigate  [Enter] Select  [q] Quit"
+        , statusBar s "[↑/↓] Navigate  [Enter] Open/Select  [Esc] Back/Quit"
         ]
 
--- | Draw menu items
+-- | Draw the grouped main menu: the section list, or one section's items.
 drawMenuItems :: AppState -> Widget Name
-drawMenuItems s = vBox $ zipWith (drawMenuItem (asMenuIndex s)) [0..] menuOptions
+drawMenuItems s = case asMenuCursor s of
+    CursorSections sel ->
+        vBox (zipWith (drawSectionRow sel) [0 :: Int ..] (map sectionName menuSections))
+    CursorItem sec item ->
+        vBox $
+            [ withAttr hintAttr $ txt ("  " <> sectionHeading sec <> "   (Esc: back)") ]
+            ++ zipWith (drawMenuItem item) [0 :: Int ..] (map (menuActionLabels s) (sectionItemsAt sec))
+
+-- | Heading shown above a section's items.
+sectionHeading :: Int -> Text
+sectionHeading sec = maybe "Menu" id (sectionNameAt sec)
+
+drawSectionRow :: Int -> Int -> Text -> Widget Name
+drawSectionRow sel idx name
+    | sel == idx = withAttr menuSelectedAttr $ hBox [txt " → ", txt name]
+    | otherwise  = withAttr menuAttr       $ hBox [txt "   ", txt name]
+
+-- | Label and description for one destination. The three dynamic labels
+-- (level, today's session, due cards) are computed from live app state.
+menuActionLabels :: AppState -> MenuAction -> (Text, Text)
+menuActionLabels s act = case act of
+    ActAssessLevel      -> (levelLabel, "Let AI determine your Korean TOPIK level")
+    ActConversation     -> ("AI: Conversation", "Practice conversation at your level")
+    ActVocabularyLesson -> ("AI: Vocabulary", "AI teaches new vocabulary for your level")
+    ActSentences        -> ("AI: Sentences", "AI generates practice sentences")
+    ActGrammar          -> ("AI: Grammar", "AI explains a Korean grammar point")
+    ActStory            -> ("AI: Story", "AI writes a graded story with words you know")
+    ActTodaySession     -> (todayLabel, "Walk today's plan: due cards, then new ones")
+    ActDueCards         -> (dueLabel, "Practice words due for SRS review")
+    ActTypingPractice   -> ("Typing Practice", "Learn Korean keyboard with guided levels")
+    ActTypingDrill      -> ("Typing Drill", "Practice typing Korean words")
+    ActReadingDrill     -> ("Reading Drill", "Read Korean and self-grade")
+    ActWritingDrill     -> ("Writing Drill", "Translate English to Korean")
+    ActDefinitionRecall -> ("Definition Recall", "Recall the headword from its Korean definition")
+    ActLookup           -> ("Dictionary Lookup", "Look up any word in KRDICT (two-beolsik input)")
+    ActMyVocabulary     -> ("My Vocabulary", "View all words you have saved")
+    ActProgress         -> ("View Progress", "See your learning statistics")
+    ActActivityStats    -> ("Activity Stats", "View history of all practice sessions")
+    ActSettings         -> ("Settings", "Language and Ollama configuration")
+    ActHelp             -> ("Help", "View keyboard shortcuts")
+    ActQuit             -> ("Quit", "Exit the application")
   where
+    settings = asSettings s
     dueCount = length (asDueCards s)
     dueLabel = "Review Due Cards (" <> T.pack (show dueCount) <> ")"
     -- Preview of today's plan (the selection itself happens in planSession):
@@ -116,32 +165,9 @@ drawMenuItems s = vBox $ zipWith (drawMenuItem (asMenuIndex s)) [0..] menuOption
     newCount = min (min defaultNewCardCap (max 0 (sgReviewTarget (settingsSessionGoal settings) - dueCount))) unlearnedCount
     todayLabel = "Today's Session (" <> T.pack (show dueCount) <> " due, "
                  <> T.pack (show newCount) <> " new)"
-    settings = asSettings s
     levelLabel = case settingsKoreanLevel settings of
         Nothing  -> "AI: Assess My Level"
         Just lvl -> "AI: Assess My Level  [TOPIK " <> T.pack (show lvl) <> "]"
-    menuOptions =
-        [ (levelLabel,         "Let AI determine your Korean TOPIK level")
-        , ("AI: Conversation", "Practice conversation at your level")
-        , ("AI: Vocabulary",   "AI teaches new vocabulary for your level")
-        , ("AI: Sentences",    "AI generates practice sentences")
-        , ("AI: Grammar",      "AI explains a Korean grammar point")
-        , ("AI: Story",        "AI writes a graded story with words you know")
-        , (todayLabel,         "Walk today's plan: due cards, then new ones")
-        , (dueLabel,           "Practice words due for SRS review")
-        , ("Typing Practice",  "Learn Korean keyboard with guided levels")
-        , ("Typing Drill",     "Practice typing Korean words")
-        , ("Reading Drill",    "Read Korean and self-grade")
-        , ("Writing Drill",    "Translate English to Korean")
-        , ("Definition Recall","Recall the headword from its Korean definition")
-        , ("Dictionary Lookup","Look up any word in KRDICT (two-beolsik input)")
-        , ("My Vocabulary",    "View all words you have saved")
-        , ("View Progress",    "See your learning statistics")
-        , ("Activity Stats",   "View history of all practice sessions")
-        , ("Settings",         "Language and Ollama configuration")
-        , ("Help",             "View keyboard shortcuts")
-        , ("Quit",             "Exit the application")
-        ]
 
 drawMenuItem :: Int -> Int -> (Text, Text) -> Widget Name
 drawMenuItem selected idx (name, desc)
@@ -544,9 +570,10 @@ drawHelp s =
     padAll 2 $ vBox
         [ txt "Keyboard Shortcuts:"
         , padTop (Pad 1) $ vBox
-            [ txt "  ↑/↓ or j/k  - Navigate menu"
-            , txt "  Enter       - Select / Submit"
-            , txt "  Esc         - Go back / Exit"
+            [ txt "  The main menu is grouped: choose a section, then an item."
+            , txt "  ↑/↓ or j/k  - Navigate sections, then items"
+            , txt "  Enter       - Open section / Select item"
+            , txt "  Esc         - Back to section list / Exit"
             , txt "  ?           - Show this help"
             , txt "  q           - Quit application"
             ]

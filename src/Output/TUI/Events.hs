@@ -26,6 +26,15 @@ import Text.Read (readMaybe)
 import qualified Data.Map as Map
 
 import Output.TUI.Types
+import Output.TUI.Menu
+    ( MenuAction (..)
+    , MenuCursor (..)
+    , cursorUp
+    , cursorDown
+    , cursorSelect
+    , cursorBack
+    , MenuSelection (..)
+    )
 import Output.Domain.Exercise (ExercisePrompt(..), checkAnswer, generateExercisePrompt)
 import Output.Domain.DefinitionRecall (definitionRecallPrompts)
 import Output.Domain.Types
@@ -163,54 +172,64 @@ handleExtractionEvent extracted = do
             , asVocabStates = newVocabStates
             }
 
--- | Handle menu events
+-- | Handle menu events. The menu is grouped into sections; the cursor is at
+-- the section list or inside a section. Enter drills in or chooses; Esc backs
+-- out, quitting only from the section list.
 handleMenuEvent :: BChan AppEvent -> BrickEvent Name AppEvent -> EventM Name AppState ()
-handleMenuEvent _    (VtyEvent (V.EvKey V.KEsc [])) =
-    modify $ \s -> s { asScreen = QuitConfirmScreen }
-handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'q') [])) =
-    modify $ \s -> s { asScreen = QuitConfirmScreen }
-handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'r') [])) = startReviewAboutToForget
 handleMenuEvent _    (VtyEvent (V.EvKey V.KUp [])) =
-    modify $ \s -> s { asMenuIndex = max 0 (asMenuIndex s - 1) }
+    modify $ \s -> s { asMenuCursor = cursorUp (asMenuCursor s) }
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'k') [])) =
-    modify $ \s -> s { asMenuIndex = max 0 (asMenuIndex s - 1) }
+    modify $ \s -> s { asMenuCursor = cursorUp (asMenuCursor s) }
 handleMenuEvent _    (VtyEvent (V.EvKey V.KDown [])) =
-    modify $ \s -> s { asMenuIndex = min 19 (asMenuIndex s + 1) }
+    modify $ \s -> s { asMenuCursor = cursorDown (asMenuCursor s) }
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'j') [])) =
-    modify $ \s -> s { asMenuIndex = min 19 (asMenuIndex s + 1) }
-handleMenuEvent chan (VtyEvent (V.EvKey V.KEnter [])) = do
-    s <- get
-    case asMenuIndex s of
-        -- AI lessons (0-4)
-        0 -> startLLMLesson chan AssessLevel
-        1 -> startLLMLesson chan HaveConversation
-        2 -> startLLMLesson chan GenerateVocabulary
-        3 -> startLLMLesson chan GenerateSentences
-        4 -> startLLMLesson chan TeachGrammar
-        5 -> startStoryScreen chan
-        -- Daily session + drills (6-12)
-        6 -> startTodaySession
-        7 -> startDueCardReview
-        8 -> startTypingPractice
-        9 -> startDrill TypingMode
-        10 -> startDrill ReadingMode
-        11 -> startDrill WritingMode
-        12 -> startDrill DefinitionRecallMode
-        -- Lookup / vocabulary / progress / stats (13-16)
-        13 -> startLookup
-        14 -> modify $ \st -> st { asScreen = VocabularyScreen }
-        15 -> modify $ \st -> st { asScreen = ProgressScreen }
-        16 -> do
-            freshActivities <- liftIO $ runJsonRepository getAllActivities
-            modify $ \st -> st { asScreen = StatsScreen, asActivities = freshActivities, asStatsSelectedDay = 0 }
-        -- Settings / help / quit (17-19)
-        17 -> modify $ \st -> st { asScreen = SettingsScreen }
-        18 -> modify $ \st -> st { asScreen = HelpScreen }
-        19 -> modify $ \st -> st { asScreen = QuitConfirmScreen }
-        _ -> pure ()
+    modify $ \s -> s { asMenuCursor = cursorDown (asMenuCursor s) }
+handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'r') [])) = startReviewAboutToForget
 handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar '?') [])) =
     modify $ \s -> s { asScreen = HelpScreen }
-handleMenuEvent _ _ = pure ()
+handleMenuEvent chan (VtyEvent (V.EvKey V.KEnter [])) = do
+    s <- get
+    case cursorSelect (asMenuCursor s) of
+        Just (OpenSection n)    -> modify $ \st -> st { asMenuCursor = CursorItem n 0 }
+        Just (ChooseAction act) -> runMenuAction chan act
+        Nothing                 -> pure ()
+handleMenuEvent _    (VtyEvent (V.EvKey V.KEsc [])) = menuBackOrQuit
+handleMenuEvent _    (VtyEvent (V.EvKey (V.KChar 'q') [])) = menuBackOrQuit
+handleMenuEvent _    _ = pure ()
+
+-- | Esc / q: leave the current section, or quit when already at the section list.
+menuBackOrQuit :: EventM Name AppState ()
+menuBackOrQuit = do
+    s <- get
+    case cursorBack (asMenuCursor s) of
+        Just c  -> modify $ \st -> st { asMenuCursor = c }
+        Nothing -> modify $ \st -> st { asScreen = QuitConfirmScreen }
+
+-- | Run the action a menu destination represents.
+runMenuAction :: BChan AppEvent -> MenuAction -> EventM Name AppState ()
+runMenuAction chan act = case act of
+    ActAssessLevel      -> startLLMLesson chan AssessLevel
+    ActConversation     -> startLLMLesson chan HaveConversation
+    ActVocabularyLesson -> startLLMLesson chan GenerateVocabulary
+    ActSentences        -> startLLMLesson chan GenerateSentences
+    ActGrammar          -> startLLMLesson chan TeachGrammar
+    ActStory            -> startStoryScreen chan
+    ActTodaySession     -> startTodaySession
+    ActDueCards         -> startDueCardReview
+    ActTypingPractice   -> startTypingPractice
+    ActTypingDrill      -> startDrill TypingMode
+    ActReadingDrill     -> startDrill ReadingMode
+    ActWritingDrill     -> startDrill WritingMode
+    ActDefinitionRecall -> startDrill DefinitionRecallMode
+    ActLookup           -> startLookup
+    ActMyVocabulary     -> modify $ \st -> st { asScreen = VocabularyScreen }
+    ActProgress         -> modify $ \st -> st { asScreen = ProgressScreen }
+    ActActivityStats    -> do
+        freshActivities <- liftIO $ runJsonRepository getAllActivities
+        modify $ \st -> st { asScreen = StatsScreen, asActivities = freshActivities, asStatsSelectedDay = 0 }
+    ActSettings         -> modify $ \st -> st { asScreen = SettingsScreen }
+    ActHelp             -> modify $ \st -> st { asScreen = HelpScreen }
+    ActQuit             -> modify $ \st -> st { asScreen = QuitConfirmScreen }
 
 -- | Count mastered (Mastered-level) words — the vocabulary count that drives
 -- ranks (see "Output.Domain.Ranks").

@@ -76,6 +76,7 @@ library
         Output.TUI.App
         Output.TUI.Draw
         Output.TUI.Events
+        Output.TUI.Menu
         Output.TUI.Widgets.Keyboard
         Output.TUI.Widgets.TypingPractice
     build-depends:
@@ -172,3 +173,4 @@ test-suite output-test
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec
+        Output.TUI.MenuSpec

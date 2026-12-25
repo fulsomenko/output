@@ -103,6 +103,7 @@ import Output.LLM.Agent (AgentTask(..))
 import Output.LLM.Persona (Persona)
 import Output.LLM.Extractor (ExtractedWord)
 import Output.LLM.Grader (Verdict)
+import Output.TUI.Menu (MenuCursor (..), initialMenuCursor)
 import Output.Domain.StudentProfile (StudentProfile)
 
 -- | Widget names for focus management
@@ -569,7 +570,7 @@ data AppState = AppState
     { asScreen :: Screen
     , asDrill :: Maybe DrillState
     , asTyping :: Maybe TypingState         -- Typing practice state
-    , asMenuIndex :: Int                    -- Selected menu item
+    , asMenuCursor :: MenuCursor            -- Grouped-menu cursor (section or item)
     , asVocabCards :: [VocabularyCard]      -- Loaded vocabulary
     , asProgress :: Maybe UserProgress      -- User's progress (legacy)
     , asMessage :: Maybe Text               -- Status message
@@ -605,7 +606,7 @@ initialAppState = AppState
     { asScreen = MainMenuScreen
     , asDrill = Nothing
     , asTyping = Nothing
-    , asMenuIndex = 0
+    , asMenuCursor = initialMenuCursor
     , asVocabCards = []
     , asProgress = Nothing
     , asMessage = Nothing
