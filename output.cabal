@@ -42,6 +42,8 @@ library
         Output.Repository.Memory
         Output.Algorithm.SRS
         Output.Algorithm.SpacedRepetition
+        Output.Algorithm.FSRS
+        Output.Algorithm.Registry
         Output.Algorithm.SessionPlan
         Output.Algorithm.Streak
         Output.Dict.Cache
@@ -134,6 +136,8 @@ test-suite output-test
         Output.Algorithm.SpacedRepetitionSpec
         Output.Algorithm.StreakSpec
         Output.Algorithm.SRSSpec
+        Output.Algorithm.SRSContract
+        Output.Algorithm.FSRSSpec
         Output.Algorithm.SessionPlanSpec
         Output.Domain.ExerciseContractSpec
         Output.Domain.TypingWordSpec

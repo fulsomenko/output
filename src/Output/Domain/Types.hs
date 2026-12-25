@@ -132,6 +132,11 @@ data VocabularyState = VocabularyState
     , vstIncorrectCount :: Int
     , vstEaseFactor :: Double       -- SM-2 ease factor (default 2.5)
     , vstCurrentInterval :: Integer -- Current interval in days
+    -- FSRS scheduler state (optional; Nothing for SM-2-only cards).
+    -- Old state files without these keys decode fine (Maybe fields are
+    -- optional under aeson's generic derivation).
+    , vstStability :: Maybe Double  -- FSRS memory stability (days)
+    , vstDifficulty :: Maybe Double -- FSRS difficulty (1-10)
     } deriving (Show, Eq, Generic)
 
 instance FromJSON VocabularyState
@@ -153,6 +158,8 @@ newVocabularyState vid now = VocabularyState
     , vstIncorrectCount = 0
     , vstEaseFactor = defaultEaseFactor
     , vstCurrentInterval = 0
+    , vstStability = Nothing
+    , vstDifficulty = Nothing
     }
 
 -- | Overall user progress and state

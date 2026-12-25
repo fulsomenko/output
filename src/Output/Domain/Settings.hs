@@ -4,6 +4,7 @@
 module Output.Domain.Settings
     ( Language(..)
     , showLanguage
+    , SchedulerKind(..)
     , AppSettings(..)
     , defaultSettings
     ) where
@@ -22,6 +23,13 @@ showLanguage :: Language -> Text
 showLanguage English = "English"
 showLanguage Swedish = "Swedish"
 
+-- | Which spaced-repetition algorithm drives review scheduling.
+data SchedulerKind = SM2 | FSRS
+    deriving (Show, Eq, Ord, Generic)
+
+instance FromJSON SchedulerKind
+instance ToJSON SchedulerKind
+
 data AppSettings = AppSettings
     { settingsLanguage     :: Language
     , settingsKoreanLevel  :: Maybe Int   -- 1-6, Nothing = not yet assessed
@@ -29,6 +37,7 @@ data AppSettings = AppSettings
     , settingsOllamaModel  :: Text
     , settingsPersonaName  :: Text        -- Instructor display name
     , settingsPersonaStyle :: Text        -- Instructor teaching style description
+    , settingsSrsAlgorithm :: SchedulerKind -- SM-2 (default) or FSRS-4.5
     } deriving (Show, Eq, Generic)
 
 -- Custom instance so new fields degrade gracefully on old settings.json files.
@@ -40,6 +49,7 @@ instance FromJSON AppSettings where
         <*> (o .:? "settingsOllamaModel"  .!= "gemma3:4b")
         <*> (o .:? "settingsPersonaName"  .!= defaultPersonaName)
         <*> (o .:? "settingsPersonaStyle" .!= defaultPersonaStyle)
+        <*> (o .:? "settingsSrsAlgorithm" .!= SM2)
 
 instance ToJSON AppSettings
 
@@ -57,4 +67,5 @@ defaultSettings = AppSettings
     , settingsOllamaModel  = "gemma3:4b"
     , settingsPersonaName  = defaultPersonaName
     , settingsPersonaStyle = defaultPersonaStyle
+    , settingsSrsAlgorithm = SM2
     }

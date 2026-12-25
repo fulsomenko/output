@@ -71,7 +71,8 @@ import Output.Domain.StoryHighlight (segmentStory, storySentenceFor, unknownWord
 import Output.Domain.Speech (espeakCommand, playerCommands, speechTempPath)
 import Output.Repository.Class (markLevelCompleted, saveVocabState, logActivity, getAllActivities)
 import Output.Algorithm.SRS (Quality(..), SRSAlgorithm(..), ratingToQuality)
-import Output.Algorithm.SpacedRepetition (defaultSM2, applySRSResult)
+import Output.Algorithm.SpacedRepetition (applySRSResult)
+import Output.Algorithm.Registry (algorithmFromScheduler)
 import Output.Algorithm.SessionPlan
     ( SessionConfig(..)
     , planSession
@@ -1112,8 +1113,9 @@ updateCardSRS vocabId' quality exType timeSpent = do
             Just state -> state
             Nothing -> newVocabularyState vocabId' now
 
-    -- Calculate new SRS state using SM-2
-    let srsResult = calculateReview defaultSM2 currentState quality now
+    -- Calculate new SRS state using the configured scheduler (SM-2 or FSRS)
+    let scheduler = algorithmFromScheduler (settingsSrsAlgorithm (asSettings s))
+        srsResult = calculateReview scheduler currentState quality now
         newState = applySRSResult currentState quality now srsResult
 
     -- Update in-memory state

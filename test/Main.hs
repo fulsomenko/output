@@ -4,6 +4,7 @@ import Test.Hspec
 import qualified Output.Algorithm.SpacedRepetitionSpec as SR
 import qualified Output.Algorithm.StreakSpec as Streak
 import qualified Output.Algorithm.SRSSpec as SRS
+import qualified Output.Algorithm.FSRSSpec as FSRS
 import qualified Output.Algorithm.SessionPlanSpec as SessionPlan
 import qualified Output.Domain.ExerciseContractSpec as ExerciseContract
 import qualified Output.Domain.TypesSpec as Types
@@ -39,6 +40,7 @@ main = hspec $ do
     describe "SpacedRepetition" SR.spec
     describe "Streak" Streak.spec
     describe "SRS" SRS.spec
+    describe "FSRS" FSRS.spec
     describe "SessionPlan" SessionPlan.spec
     describe "ExerciseContract" ExerciseContract.spec
     describe "Types" Types.spec

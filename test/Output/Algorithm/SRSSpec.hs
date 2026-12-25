@@ -10,6 +10,7 @@ import Output.Algorithm.SRS
     , SRSAlgorithm(..)
     )
 import Output.Algorithm.SpacedRepetition (defaultSM2)
+import Output.Algorithm.SRSContract (srsContractSpec)
 import Output.Domain.Types (VocabularyId(..), newVocabularyState, vstCurrentInterval, vstReviewCount)
 
 testTime :: LocalTime
@@ -17,6 +18,8 @@ testTime = LocalTime (fromGregorian 2026 1 1) (TimeOfDay 0 0 0)
 
 spec :: Spec
 spec = do
+    srsContractSpec defaultSM2
+
     describe "ratingToQuality" $ do
         it "maps 1 to Again" $
             ratingToQuality 1 `shouldBe` Again

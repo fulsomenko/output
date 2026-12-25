@@ -56,6 +56,10 @@ data SRSResult = SRSResult
     , srsNewInterval :: Integer         -- New interval in days
     , srsNewEaseFactor :: Double        -- Updated ease factor
     , srsNewMasteryLevel :: MasteryLevel -- Updated mastery classification
+      -- * FSRS-only outputs; Nothing for algorithms that don't track
+      -- stability/difficulty (e.g. SM-2).
+    , srsNewStability :: Maybe Double   -- FSRS memory stability (days)
+    , srsNewDifficulty :: Maybe Double  -- FSRS difficulty (1-10)
     } deriving (Show, Eq, Generic)
 
 -- | Typeclass for SRS algorithms.

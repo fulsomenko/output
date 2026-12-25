@@ -8,6 +8,8 @@ module Output.Algorithm.SpacedRepetition
       SM2(..)
     , defaultSM2
     , applySRSResult
+      -- * Shared helpers (used by other SRSAlgorithm instances, e.g. FSRS)
+    , calculateMasteryLevel
       -- * Legacy Functions (for backward compatibility)
     , calculateNextReviewDate
     , calculateIntervalDays
@@ -82,6 +84,8 @@ instance SRSAlgorithm SM2 where
             , srsNewInterval = newInterval
             , srsNewEaseFactor = newEF
             , srsNewMasteryLevel = mastery
+            , srsNewStability = Nothing
+            , srsNewDifficulty = Nothing
             }
 
     initializeCard _algo vid now = newVocabularyState vid now
@@ -101,6 +105,14 @@ applySRSResult state quality now result = state
                           else vstIncorrectCount state
     , vstEaseFactor = srsNewEaseFactor result
     , vstCurrentInterval = srsNewInterval result
+      -- FSRS fields: written when the algorithm produces them (FSRS),
+      -- preserved otherwise (SM-2 leaves them untouched).
+    , vstStability = case srsNewStability result of
+          Just s  -> Just s
+          Nothing -> vstStability state
+    , vstDifficulty = case srsNewDifficulty result of
+          Just d  -> Just d
+          Nothing -> vstDifficulty state
     }
 
 -- | Helper to add days to LocalTime
