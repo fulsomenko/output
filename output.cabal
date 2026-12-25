@@ -58,6 +58,7 @@ library
         Output.Domain.Reading
         Output.Domain.StorySession
         Output.Domain.StoryHighlight
+        Output.Domain.DailySession
         Output.API.Server
         Output.API.Review
         Output.LLM.Persona
@@ -151,6 +152,7 @@ test-suite output-test
         Output.Domain.ReadingSpec
         Output.Domain.StorySessionSpec
         Output.Domain.StoryHighlightSpec
+        Output.Domain.DailySessionSpec
         Output.LLM.AgentSpec
         Output.API.ServerSpec
         Output.API.ReviewSpec

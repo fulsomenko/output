@@ -17,7 +17,7 @@ import System.Environment (lookupEnv)
 import Output.TUI.Types
 import Output.TUI.Draw (drawUI)
 import Output.TUI.Events (handleEvent)
-import Output.Repository.Json (runJsonRepository, loadSettings, loadLearnedWords, loadStudentProfile, loadWordDefinitions)
+import Output.Repository.Json (runJsonRepository, loadSettings, loadLearnedWords, loadStudentProfile, loadWordDefinitions, loadDailySession)
 import Output.Domain.Settings (AppSettings(..))
 import Output.Repository.Class
     ( getAllVocabCards
@@ -87,6 +87,7 @@ runTUI = do
     settings       <- loadSettings >>= applyEnvOverrides
     studentProfile <- loadStudentProfile
     wordDefs       <- loadWordDefinitions
+    dailySession   <- loadDailySession
 
     let dueCards = Map.keys $ Map.filter isDue vocabStates
         isDue state = vstNextReviewDate state <= now
@@ -105,6 +106,7 @@ runTUI = do
             , asSettings       = settings
             , asStudentProfile = studentProfile
             , asWordDefs       = wordDefs
+            , asDailySession   = dailySession
             }
 
     let buildVty = VCross.mkVty V.defaultConfig

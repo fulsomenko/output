@@ -21,6 +21,8 @@ module Output.Repository.Json
     , saveStoryLibrary
     , loadStoryReadings
     , saveStoryReadings
+    , loadDailySession
+    , saveDailySession
     ) where
 
 import Data.Aeson (decode, encode)
@@ -49,6 +51,7 @@ import Output.Domain.Settings (AppSettings, defaultSettings)
 import Output.Domain.StudentProfile (StudentProfile(..), SessionNote(..))
 import Output.Domain.StorySession (StoryLibrary, emptyStoryLibrary)
 import Output.Domain.Reading (StoryReadings, emptyReadings)
+import Output.Domain.DailySession (SessionProgress)
 import Output.Repository.Class
     ( ActivityRepository(..)
     , VocabularyRepository(..)
@@ -328,4 +331,21 @@ saveStoryReadings :: StoryReadings -> IO ()
 saveStoryReadings log0 = do
     createDirectoryIfMissing True "data/user-data"
     BL.writeFile "data/user-data/story-readings.json" (encode log0)
+
+-- | Load the persisted daily session (goal + progress), if any.
+loadDailySession :: IO (Maybe SessionProgress)
+loadDailySession = do
+    let filePath = "data/user-data/daily-session.json"
+    exists <- doesFileExist filePath
+    if not exists
+        then pure Nothing
+        else do
+            content <- BL.readFile filePath
+            pure (decode content :: Maybe SessionProgress)
+
+-- | Persist the daily session so an in-progress session survives restarts.
+saveDailySession :: SessionProgress -> IO ()
+saveDailySession p = do
+    createDirectoryIfMissing True "data/user-data"
+    BL.writeFile "data/user-data/daily-session.json" (encode p)
 

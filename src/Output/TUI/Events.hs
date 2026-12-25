@@ -41,7 +41,6 @@ import Output.Dict.Krdict
     ( KrdictError(..)
     , KrdictWord(..)
     , isNoResultsError
-    , krdictLookup
     )
 import Output.Dict.Suggest (loadLocalWords, suggestions)
 import Output.Domain.TypingLevel (TypingLevel(..), mainLevels, getSubLevels, hasSubLevels)
@@ -55,13 +54,17 @@ import Output.Repository.Json
     , appendSessionNote, saveWordDefinition
     , loadStoryLibrary, saveStoryLibrary
     , loadStoryReadings, saveStoryReadings
+    , saveDailySession
     )
 import Output.Domain.Reading (StoryId (..), ReadingRecord (..), recordReading)
 import Output.Domain.StorySession
     ( PersistedStory (..), finishReading, saveStory, unStoryLibrary )
 import Output.Domain.GradedStory (readingActivityEntry)
-import Output.Repository.LearnedWords (saveLearnedWord, saveKrdictWord, saveKrdictWordWithExample, newExtractedWords)
-import Output.Domain.StoryHighlight (StorySegment (..), segmentStory, storySentenceFor, unknownWords)
+import Output.Repository.LearnedWords (saveLearnedWord, saveKrdictWordWithExample, newExtractedWords)
+import Output.Domain.DailySession
+    ( SessionProgress (..), defaultSessionGoal, newSessionProgress, recordReview
+    , goalReached, completionSummary )
+import Output.Domain.StoryHighlight (segmentStory, storySentenceFor, unknownWords)
 import Output.Repository.Class (markLevelCompleted, saveVocabState, logActivity, getAllActivities)
 import Output.Algorithm.SRS (Quality(..), SRSAlgorithm(..), ratingToQuality)
 import Output.Algorithm.SpacedRepetition (defaultSM2, applySRSResult)
@@ -300,9 +303,19 @@ startTodaySession = do
             case prompts of
                 [] -> modify $ \st -> st { asMessage = Just "No cards due for review!" }
                 (p:_) -> do
+                    -- Resume today's goal if one is in progress; otherwise
+                    -- start a fresh daily goal and persist it.
+                    progress <- liftIO $ case asDailySession s of
+                        Just saved
+                            | not (goalReached saved)
+                            , Just started <- spStartedAt saved
+                            , localDay started == localDay now -> pure saved
+                        _ -> pure (newSessionProgress defaultSessionGoal now)
+                    liftIO $ saveDailySession progress
                     let drill = (initialDrillState (exerciseTypeToDrillMode (epExerciseType p)) prompts)
                                     { dsCardStartTime = Just utcNow }
                     beginDrillSession drill
+                    modify $ \st -> st { asDailySession = Just progress }
 
 -- | Handle drill events
 handleDrillEvent :: BrickEvent Name AppEvent -> EventM Name AppState ()
@@ -394,6 +407,9 @@ submitAnswer = do
                 let quality = if isCorrect then Good else Again
                 updateCardSRS vocabId' quality exType cardTime
 
+                -- Record progress towards the daily goal
+                recordDailyReview isCorrect
+
 -- | Record result and advance to next exercise (for reading mode)
 recordAndAdvance :: Quality -> EventM Name AppState ()
 recordAndAdvance quality = do
@@ -413,12 +429,27 @@ recordAndAdvance quality = do
                 -- Update SRS state
                 updateCardSRS vocabId' quality exType cardTime
 
+            -- Record progress towards the daily goal
+            recordDailyReview (quality >= Good)
+
             let newDrill = drill
                     { dsCorrectCount = if quality >= Good then dsCorrectCount drill + 1 else dsCorrectCount drill
                     , dsTotalCount = dsTotalCount drill + 1
                     }
             put $ s { asDrill = Just newDrill }
             advanceDrill
+
+-- | Record one review towards the daily goal (if a session is active) and
+-- persist it, so an in-progress session survives restarts.
+recordDailyReview :: Bool -> EventM Name AppState ()
+recordDailyReview correct = do
+    s <- get
+    case asDailySession s of
+        Just p -> do
+            let p' = recordReview correct p
+            liftIO $ saveDailySession p'
+            modify $ \st -> st { asDailySession = Just p' }
+        Nothing -> pure ()
 
 -- | Advance to next exercise
 advanceDrill :: EventM Name AppState ()
@@ -470,7 +501,13 @@ endDrill = do
                         <> T.pack (show $ dsCorrectCount drill)
                         <> "/"
                         <> T.pack (show $ dsTotalCount drill)
-                    baseMsg = scoreMsg <> milestonePart
+                    dailyPart = case asDailySession s of
+                        Just p | goalReached p ->
+                            " " <> completionSummary p
+                                <> " \128293 " <> T.pack (show (asDailyStreak s))
+                                <> "-day streak!"
+                        _ -> ""
+                    baseMsg = scoreMsg <> milestonePart <> dailyPart
                     msg'
                         | null forget = Just baseMsg
                         | otherwise = Just $ baseMsg
@@ -676,10 +713,10 @@ saveCurrentWord lk = do
 -- underlying saveKrdictWord. 'Just sentence' attaches a story sentence as the
 -- card's example sentence (OUT-35 inline save).
 saveWordsToPool :: Maybe Text -> [KrdictWord] -> EventM Name AppState Int
-saveWordsToPool mkExample words = do
+saveWordsToPool mkExample kwords = do
     s <- get
     let level = maybe One intToLevel (settingsKoreanLevel (asSettings s))
-    saved <- liftIO $ mapM (saveKrdictWordWithExample level mkExample) words
+    saved <- liftIO $ mapM (saveKrdictWordWithExample level mkExample) kwords
     let newCards = [ c | Just c <- saved ]
     when (not (null newCards)) $ do
         now <- liftIO getCurrentTime

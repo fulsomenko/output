@@ -90,6 +90,7 @@ import Output.Domain.TypingExercise (TypingExerciseType, TypingPrompt, CharStatu
 import Output.Domain.Settings (AppSettings, defaultSettings)
 import Output.Domain.Reading (StoryReadings, emptyReadings)
 import Output.Domain.StorySession (StoryLibrary, PersistedStory (..), emptyStoryLibrary)
+import Output.Domain.DailySession (SessionProgress)
 import Output.Dict.Krdict
     ( KrdictWord (..)
     , KrdictSense (..)
@@ -583,6 +584,7 @@ data AppState = AppState
     , asVocabWord :: Maybe WordDefState                  -- Active vocabulary word-definition view
     , asWordDefs :: Map Text WordDefinition              -- Saved definitions per word
     , asStory :: Maybe StoryState                        -- Active graded-story reading session
+    , asDailySession :: Maybe SessionProgress            -- Daily goal + progress (persists)
     } deriving (Show, Eq)
 
 -- | Initial application state
@@ -603,6 +605,7 @@ initialAppState = AppState
     , asSessionStats = Nothing
     , asAboutToForget = []
     , asMasteredAtSessionStart = 0
+    , asDailySession = Nothing
     , asDailyStreak = 0
     , asStreakGrace = False
     , asActivities = []

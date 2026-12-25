@@ -26,6 +26,7 @@ import Output.Domain.Ranks (rankProgress, RankProgress(..))
 import Output.Domain.Reading (readingsFor, readingTrend)
 import Output.Domain.StorySession (trendLine, PersistedStory (..))
 import Output.Domain.StoryHighlight (StorySegment (..), segmentStory)
+import Output.Domain.DailySession (SessionProgress (..), SessionGoal (..), goalReached)
 import Output.Domain.Types (TypingProgress, VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Settings (AppSettings(..), showLanguage)
@@ -156,6 +157,7 @@ drawDrill s drill =
         [ borderWithLabel (withAttr titleAttr $ txt $ " " <> modeLabel <> " ") $
             padAll 2 $ vBox
                 [ drawProgress' drill
+                , dailyGoalLine
                 , hBorder
                 , padTop (Pad 1) $ drawExercise s drill
                 , padTop (Pad 1) $ drawInput drill
@@ -165,6 +167,15 @@ drawDrill s drill =
         , statusBar s drillHints
         ]
   where
+    dailyGoalLine = case asDailySession s of
+        Just p ->
+            let target = sgReviewTarget (spGoal p)
+                done = spReviewed p
+            in padBottom (Pad 1) $ withAttr (if goalReached p then correctAttr else hintAttr) $ txt $
+                "Daily goal: " <> T.pack (show done) <> "/" <> T.pack (show target)
+                    <> " reviews · " <> T.pack (show (sgMinuteBudget (spGoal p))) <> " min"
+                    <> (if goalReached p then " — reached!" else "")
+        Nothing -> emptyWidget
     modeLabel = case dsMode drill of
         WritingMode         -> "Writing Practice"
         ReadingMode         -> "Reading Practice"
