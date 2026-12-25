@@ -37,7 +37,7 @@ import Output.Repository.EnrichWords
     , outcomeCard
     )
 import Output.Repository.Class
-import Output.API.Server (runApi, defaultApiPort)
+import Output.API.Server (runApi, defaultApiEnv, defaultApiPort)
 
 -- | Run the CLI application
 runCLI :: IO ()
@@ -55,9 +55,9 @@ runCLI = do
             Nothing -> putStrLn $ "Invalid level: " ++ levelStr ++ ". Use 1-6."
         ["lookup", wordStr] -> lookupWord wordStr
         ["enrich-words"] -> enrichWords
-        ["api"] -> runApi defaultApiPort
-        ["api", portStr] -> case reads portStr of
-            [(port, "")] | port > 0 && port < 65536 -> runApi port
+        ["api"] -> runApi defaultApiEnv defaultApiPort
+        ["api", portStr] -> case reads portStr :: [(Int, String)] of
+            [(port, "")] | port > 0 && port < 65536 -> runApi defaultApiEnv port
             _ -> putStrLn $ "Invalid port: " ++ portStr
         _ -> putStrLn "Unknown command. Try 'output help'"
 

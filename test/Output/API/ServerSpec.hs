@@ -18,7 +18,7 @@ import Network.HTTP.Client
 import Network.HTTP.Types.Status (statusCode)
 import Test.Hspec
 
-import Output.API.Server (runApi)
+import Output.API.Server (runApi, defaultApiEnv)
 import Output.Domain.Types (VocabularyCard (..), VocabularyId (..), TOPIK_Level (..), WordClass (..))
 
 -- | Test port, far from the default 8091 to avoid clashing with a
@@ -58,7 +58,7 @@ spec = do
 -- | Fork the API server on the test port and wait until it accepts requests.
 startTestServer :: IO ()
 startTestServer = do
-    _ <- forkIO $ runApi testApiPort
+    _ <- forkIO $ runApi defaultApiEnv testApiPort
     waitForServer (0 :: Int)
   where
     waitForServer :: Int -> IO ()

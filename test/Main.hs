@@ -26,6 +26,7 @@ import qualified Output.Domain.ReadingSpec as Reading
 import qualified Output.Domain.StorySessionSpec as StorySession
 import qualified Output.LLM.AgentSpec as Agent
 import qualified Output.API.ServerSpec as ApiServer
+import qualified Output.API.ReviewSpec as ApiReview
 import qualified Output.Dict.KrdictSpec as Krdict
 import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
@@ -57,6 +58,7 @@ main = hspec $ do
     describe "StorySession" StorySession.spec
     describe "Agent" Agent.spec
     describe "API.Server" ApiServer.spec
+    describe "API.Review" ApiReview.spec
     describe "Krdict" Krdict.spec
     describe "Suggest" Suggest.spec
     describe "Lookup" Lookup.spec

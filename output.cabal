@@ -58,6 +58,7 @@ library
         Output.Domain.Reading
         Output.Domain.StorySession
         Output.API.Server
+        Output.API.Review
         Output.LLM.Persona
         Output.LLM.Agent
         Output.LLM.Extractor
@@ -150,6 +151,7 @@ test-suite output-test
         Output.Domain.StorySessionSpec
         Output.LLM.AgentSpec
         Output.API.ServerSpec
+        Output.API.ReviewSpec
         Output.Dict.KrdictSpec
         Output.Dict.SuggestSpec
         Output.TUI.LookupSpec
