@@ -7,6 +7,7 @@
 module Output.Repository.LearnedWords
     ( saveLearnedWord
     , saveKrdictWord
+    , saveKrdictWordWithExample
     , saveLearnedCardRaw
     , insertLearnedCard
     , extractedToCard
@@ -15,6 +16,7 @@ module Output.Repository.LearnedWords
 
 import Data.Aeson (encode)
 import qualified Data.ByteString.Lazy as BL
+import Data.Text (Text)
 import System.Directory (createDirectoryIfMissing)
 
 import Output.Domain.Types
@@ -23,6 +25,7 @@ import Output.Domain.Types
     , VocabularyId(..)
     )
 import Output.Dict.Krdict (KrdictWord, buildCard, enrichCardWith)
+import Output.Domain.StoryHighlight (withStoryExample)
 import Output.LLM.Extractor (ExtractedWord(..))
 import Output.Repository.Json (loadLearnedWords)
 
@@ -99,3 +102,11 @@ saveKrdictWord :: TOPIK_Level -> KrdictWord -> IO (Maybe VocabularyCard)
 saveKrdictWord level w =
     -- buildCard's ID is a placeholder; saveLearnedCardRaw assigns the real one.
     saveLearnedCardRaw (buildCard (VocabularyId 0) level w)
+
+-- | Like 'saveKrdictWord', but attaches a story sentence as the card's
+-- example sentence (OUT-35: inline save from the story screen).
+saveKrdictWordWithExample :: TOPIK_Level -> Maybe Text -> KrdictWord -> IO (Maybe VocabularyCard)
+saveKrdictWordWithExample level mkExample w =
+    let card = buildCard (VocabularyId 0) level w
+        card' = maybe card (\ex -> withStoryExample ex card) mkExample
+    in saveLearnedCardRaw card'

@@ -101,7 +101,7 @@ spec = do
 
     it "starts idle, in Insert mode, with no input, note, cursor or saved words" $
         initialLookupState
-            `shouldBe` LookupState [] LookupIdle Nothing InsertMode 0 [] []
+            `shouldBe` LookupState [] LookupIdle Nothing InsertMode 0 [] [] Nothing
 
     describe "lookupResults" $ do
         it "returns the word list when a result set is present" $

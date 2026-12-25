@@ -326,6 +326,9 @@ data LookupState = LookupState
     , lkCursor      :: Int              -- ^ 0-based index of the highlighted result
     , lkSaved       :: [Text]           -- ^ Headwords saved this session (drives the badge)
     , lkSuggestions :: [Text]           -- ^ "Did you mean" words when a lookup finds nothing
+    , lkStorySentence :: Maybe Text     -- ^ story sentence attached to saved
+                                        --   cards when the lookup was opened
+                                        --   from the story screen (OUT-35)
     } deriving (Show, Eq)
 
 -- | Fresh lookup state: empty input, ready to type.
@@ -338,6 +341,7 @@ initialLookupState = LookupState
     , lkCursor      = 0
     , lkSaved       = []
     , lkSuggestions = []
+    , lkStorySentence = Nothing
     }
 
 -- | The currently typed word, composed in real time from the jamo.
@@ -383,6 +387,7 @@ retargetLookup target s = s
     , lkCursor      = 0
     , lkSaved       = []
     , lkSuggestions = []
+    , lkStorySentence = Nothing
     }
 
 -- | Apply a finished lookup outcome, switching to NormalMode so the user can
@@ -518,6 +523,8 @@ data StoryState = StoryState
     , ssGenerating :: Bool                  -- True while the AI writes a new story
     , ssPartial    :: Text                  -- partial story text while streaming
     , ssError      :: Maybe Text            -- last generation error
+    , ssCursor     :: Int                   -- index into the unknown-word list
+                                            -- (OUT-35 highlighting)
     } deriving (Show, Eq)
 
 initialStoryState :: StoryState
@@ -530,6 +537,7 @@ initialStoryState = StoryState
     , ssGenerating = False
     , ssPartial    = ""
     , ssError      = Nothing
+    , ssCursor     = 0
     }
 
 -- | Custom events for the application

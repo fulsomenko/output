@@ -35,7 +35,7 @@ import Output.Domain.Types
     , newVocabularyState
     , TOPIK_Level(..)
     )
-import Output.Domain.Jamo (qwertyToJamo)
+import Output.Domain.Jamo (qwertyToJamo, decomposeKorean)
 import Output.Dict.Cache (lookupCached)
 import Output.Dict.Krdict
     ( KrdictError(..)
@@ -60,7 +60,8 @@ import Output.Domain.Reading (StoryId (..), ReadingRecord (..), recordReading)
 import Output.Domain.StorySession
     ( PersistedStory (..), finishReading, saveStory, unStoryLibrary )
 import Output.Domain.GradedStory (readingActivityEntry)
-import Output.Repository.LearnedWords (saveLearnedWord, saveKrdictWord, newExtractedWords)
+import Output.Repository.LearnedWords (saveLearnedWord, saveKrdictWord, saveKrdictWordWithExample, newExtractedWords)
+import Output.Domain.StoryHighlight (StorySegment (..), segmentStory, storySentenceFor, unknownWords)
 import Output.Repository.Class (markLevelCompleted, saveVocabState, logActivity, getAllActivities)
 import Output.Algorithm.SRS (Quality(..), SRSAlgorithm(..), ratingToQuality)
 import Output.Algorithm.SpacedRepetition (defaultSM2, applySRSResult)
@@ -658,7 +659,7 @@ saveCurrentWord lk = do
     case mw of
         Nothing -> pure ()
         Just w -> do
-            added <- saveWordsToPool [w]
+            added <- saveWordsToPool (lkStorySentence lk) [w]
             let note = if added == 0
                            then Just $ "Already in your pool: " <> kwWord w
                            else Just $ "Saved " <> kwWord w <> " to your practice pool."
@@ -672,12 +673,13 @@ saveCurrentWord lk = do
 
 -- | Persist a KrdictWord list to the learned-words store; new words enter
 -- the SRS pool with a fresh state. Already-saved words are de-duped by the
--- underlying saveKrdictWord.
-saveWordsToPool :: [KrdictWord] -> EventM Name AppState Int
-saveWordsToPool words = do
+-- underlying saveKrdictWord. 'Just sentence' attaches a story sentence as the
+-- card's example sentence (OUT-35 inline save).
+saveWordsToPool :: Maybe Text -> [KrdictWord] -> EventM Name AppState Int
+saveWordsToPool mkExample words = do
     s <- get
     let level = maybe One intToLevel (settingsKoreanLevel (asSettings s))
-    saved <- liftIO $ mapM (saveKrdictWord level) words
+    saved <- liftIO $ mapM (saveKrdictWordWithExample level mkExample) words
     let newCards = [ c | Just c <- saved ]
     when (not (null newCards)) $ do
         now <- liftIO getCurrentTime
@@ -1680,6 +1682,7 @@ handleStoryEvent _ (AppEvent (LLMStreamDone full)) = do
                 , ssPartial = ""
                 , ssScroll = 0
                 , ssError = Nothing
+                , ssCursor = 0             -- reset the unknown-word cursor
                 }) (asStory s') }
 handleStoryEvent _ (AppEvent (LLMStreamError err)) = modify $ \s -> case asStory s of
     Just st -> s { asStory = Just st { ssGenerating = False, ssError = Just err } }
@@ -1698,6 +1701,10 @@ handleStoryEvent _ (VtyEvent (V.EvKey (V.KChar 'j') [])) = scrollStory 1
 handleStoryEvent _ (VtyEvent (V.EvKey V.KDown []))       = scrollStory 1
 handleStoryEvent _ (VtyEvent (V.EvKey (V.KChar 'k') [])) = scrollStory (-1)
 handleStoryEvent _ (VtyEvent (V.EvKey V.KUp []))         = scrollStory (-1)
+-- OUT-35: cycle the unknown-word cursor, then open KRDICT pre-filled.
+handleStoryEvent _ (VtyEvent (V.EvKey (V.KChar 'n') [])) = moveStoryCursor 1
+handleStoryEvent _ (VtyEvent (V.EvKey (V.KChar 'p') [])) = moveStoryCursor (-1)
+handleStoryEvent chan (VtyEvent (V.EvKey (V.KChar ' ') [])) = openStoryWordLookup chan
 handleStoryEvent _ _ = pure ()
 
 -- | "Read again": log the reading that just finished, then restart the
@@ -1716,6 +1723,52 @@ readAgainStory = do
 scrollStory :: Int -> EventM Name AppState ()
 scrollStory n = modify $ \s -> s { asStory = fmap (\st -> st
     { ssScroll = max 0 (ssScroll st + n) }) (asStory s) }
+
+-- | Unknown-word headwords of the current story, in reading order.
+storyUnknownWords :: AppState -> [Text]
+storyUnknownWords s = case asStory s of
+    Just st | Just story <- ssCurrent st ->
+        let knownSet = Set.fromList (map korean (asVocabCards s))
+        in unknownWords (segmentStory knownSet (psText story))
+    _ -> []
+
+-- | Move the unknown-word cursor (clamped to the list).
+moveStoryCursor :: Int -> EventM Name AppState ()
+moveStoryCursor delta = modify $ \s -> case asStory s of
+    Just st ->
+        let ws = storyUnknownWords s
+            n  = length ws
+            cur = ssCursor st
+            clamped
+                | n == 0    = 0
+                | otherwise = max 0 (min (n - 1) (cur + delta))
+        in s { asStory = Just st { ssCursor = clamped } }
+    Nothing -> s
+
+-- | Open the KRDICT lookup screen pre-filled with the word under the
+-- story cursor, carrying the story sentence so the saved card gets it as an
+-- example sentence (OUT-35: discover -> save -> review).
+openStoryWordLookup :: BChan AppEvent -> EventM Name AppState ()
+openStoryWordLookup chan = do
+    s <- get
+    case asStory s of
+        Just st | Just story <- ssCurrent st -> do
+            let ws   = storyUnknownWords s
+                idx  = max 0 (min (ssCursor st) (length ws - 1))
+            case lookup idx (zip [0 ..] ws) of
+                Nothing -> pure ()
+                Just w -> do
+                    let sentence = storySentenceFor (psText story) w
+                        lk = initialLookupState
+                            { lkInput         = decomposeKorean w
+                            , lkStorySentence = sentence
+                            }
+                    modify $ \st' -> st'
+                        { asScreen = LookupScreen
+                        , asLookup = Just lk
+                        }
+                    submitLookupQuery chan lk
+        _ -> pure ()
 
 -- ---------------------------------------------------------------------------
 -- Helpers

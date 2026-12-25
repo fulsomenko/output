@@ -25,6 +25,7 @@ import Output.Domain.Heatmap (heatmapGrid, heatmapIntensity)
 import Output.Domain.Ranks (rankProgress, RankProgress(..))
 import Output.Domain.Reading (readingsFor, readingTrend)
 import Output.Domain.StorySession (trendLine, PersistedStory (..))
+import Output.Domain.StoryHighlight (StorySegment (..), segmentStory)
 import Output.Domain.Types (TypingProgress, VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Settings (AppSettings(..), showLanguage)
@@ -552,6 +553,9 @@ drawHelp s =
         , padTop (Pad 1) $ vBox
             [ txt "  Enter/r     - Log reading, read again"
             , txt "  g           - Generate a new story"
+            , txt "  n/p         - Cycle unknown (highlighted) words"
+            , txt "  Space       - Look up the highlighted word in KRDICT"
+            , txt "                (saving attaches the story sentence as an example)"
             , txt "  j/k         - Scroll the story"
             , txt "  Esc         - Log reading and go back"
             ]
@@ -618,17 +622,28 @@ drawStory s st =
   where
     hints = case ssGenerating st of
         True  -> "[Esc] Cancel"
-        False -> "[Enter/r] Read again  [g] New story  [j/k] Scroll  [Esc] Back"
+        False -> "[Enter/r] Read again  [g] New story  [n/p] New word  [Space] Look up  [j/k] Scroll  [Esc] Back"
 
     storyBody
         | ssGenerating st =
             withAttr aiAttr $ txt ("AI is writing your story... " <> ssPartial st)
         | otherwise = case ssCurrent st of
             Just story ->
-                let storyLines = T.lines (psText story)
-                    visibleLines = drop (max 0 (ssScroll st)) storyLines
-                in vBox (map txt visibleLines)
+                -- OUT-35: known words render plain, unknown words are
+                -- highlighted; the cursor word gets brackets + title attr.
+                let knownSet  = Set.fromList (map korean (asVocabCards s))
+                    lineSegs  = map (segmentStory knownSet) (T.lines (psText story))
+                    offsets   = scanl (+) 0 (map (length . filter (not . segKnown)) lineSegs)
+                    visible   = drop (max 0 (ssScroll st)) (zip lineSegs offsets)
+                in vBox (map renderLine visible)
             Nothing -> txt "No story yet — press [g] to generate one."
+
+    renderLine (segs, offset) =
+        hBox $ intersperse (txt " ") $ zipWith wordWidget [offset ..] segs
+    wordWidget gi seg
+        | segKnown seg = txt (segWord seg)
+        | gi == ssCursor st = withAttr titleAttr $ txt ("[" <> segWord seg <> "]")
+        | otherwise = withAttr aiAttr $ txt (segWord seg)
 
     trendWidget = case ssCurrent st of
         Just story -> case readingTrend (readingsFor (psStoryId story) (ssReadings st)) of
