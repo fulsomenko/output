@@ -51,6 +51,7 @@ library
         Output.Dict.Suggest
         Output.LLM.Client
         Output.LLM.Generator
+        Output.LLM.Backfill
         Output.Domain.ClozeDrill
         Output.Domain.ConjugationDrill
         Output.Domain.GrammarCard
@@ -149,6 +150,7 @@ test-suite output-test
         Output.Repository.LearnedWordsSpec
         Output.Repository.EnrichWordsSpec
         Output.LLM.GeneratorSpec
+        Output.LLM.BackfillSpec
         Output.Domain.ClozeDrillSpec
         Output.Domain.ConjugationDrillSpec
         Output.LLM.ExtractorSpec

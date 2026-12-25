@@ -28,7 +28,9 @@ import Output.Dict.Krdict
     , krdictLookup
 
     )
-import Output.Repository.Json (runJsonRepository, loadLearnedWords)
+import Output.Repository.Json (runJsonRepository, loadLearnedWords, loadSettings)
+import qualified Output.LLM.Backfill as Backfill
+import Output.LLM.Client (ollamaFromSettings)
 import Output.Repository.LearnedWords (saveKrdictWord)
 import Output.Repository.EnrichWords
     ( needsEnrichment
@@ -227,13 +229,16 @@ lookupWord wordStr = do
                             <> " word(s) to your learned words at TOPIK level "
                             <> T.pack (show (fromEnum level + 1)) <> "."
 
--- | Backfill hollow learned-word cards from KRDICT (cache-first). Reads
--- data/user-data/learned-words.json, enriches cards missing a gloss or a
--- Korean definition, rewrites atomically (temp file + rename), and prints
--- enriched/skipped/failed counts. Failures are reported, never fatal.
+-- | Backfill hollow learned-word cards. Reads data/user-data/learned-words.json,
+-- first enriches cards missing a gloss or a Korean definition from KRDICT
+-- (cache-first), then backfills example sentences for cards still lacking them
+-- via the local LLM. Rewrites atomically (temp file + rename) and prints
+-- enriched/skipped/failed and backfilled/skipped/failed counts. Failures are
+-- reported, never fatal.
 enrichWords :: IO ()
 enrichWords = do
     mKey <- lookupEnv "KRDICT_API_KEY"
+    settings <- loadSettings
     cards <- loadLearnedWords
     if null cards
         then TIO.putStrLn "No learned words to enrich."
@@ -241,19 +246,34 @@ enrichWords = do
             let hollowCount = length (filter needsEnrichment cards)
             TIO.putStrLn $ "Checking " <> T.pack (show hollowCount)
                 <> " hollow card(s) against KRDICT ..."
-            outcomes <- enrichFold (mkKrdictFetch mKey) cards
-            writeLearnedWordsAtomic (map outcomeCard outcomes)
-            let enriched = length [ () | Enriched _ <- outcomes ]
-                skipped  = length [ () | SkippedEnrichment _ <- outcomes ]
-                failed   = length [ () | EnrichmentFailed _ _ <- outcomes ]
-            mapM_ reportFailure [ o | o@(EnrichmentFailed _ _) <- outcomes ]
+            enrichOutcomes <- enrichFold (mkKrdictFetch mKey) cards
+            let afterKrdict = map outcomeCard enrichOutcomes
+            let exampleHollow = length (filter Backfill.needsExamples afterKrdict)
+            TIO.putStrLn $ "Backfilling example sentences for " <> T.pack (show exampleHollow)
+                <> " card(s) via LLM ..."
+            backfillOutcomes <- Backfill.backfillWith (ollamaFromSettings settings) afterKrdict
+            writeLearnedWordsAtomic (map Backfill.outcomeCard backfillOutcomes)
+            let enriched   = length [ () | Enriched _ <- enrichOutcomes ]
+                skipped    = length [ () | SkippedEnrichment _ <- enrichOutcomes ]
+                failed     = length [ () | EnrichmentFailed _ _ <- enrichOutcomes ]
+                backfilled = length [ () | Backfill.Backfilled _ <- backfillOutcomes ]
+                bSkipped   = length [ () | Backfill.SkippedBackfill _ <- backfillOutcomes ]
+                bFailed    = length [ () | Backfill.BackfillFailed _ _ <- backfillOutcomes ]
+            mapM_ reportEnrichFailure [ o | o@(EnrichmentFailed _ _) <- enrichOutcomes ]
+            mapM_ reportBackfillFailure [ o | o@(Backfill.BackfillFailed _ _) <- backfillOutcomes ]
             TIO.putStrLn $ "Enriched " <> T.pack (show enriched)
                 <> ", skipped " <> T.pack (show skipped)
                 <> ", failed " <> T.pack (show failed) <> "."
+            TIO.putStrLn $ "Backfilled " <> T.pack (show backfilled)
+                <> ", skipped " <> T.pack (show bSkipped)
+                <> ", failed " <> T.pack (show bFailed) <> "."
   where
-    reportFailure (EnrichmentFailed msg c) =
+    reportEnrichFailure (EnrichmentFailed msg c) =
         TIO.putStrLn $ "  failed: " <> korean c <> " — " <> msg
-    reportFailure _ = pure ()
+    reportEnrichFailure _ = pure ()
+    reportBackfillFailure (Backfill.BackfillFailed msg c) =
+        TIO.putStrLn $ "  failed: " <> korean c <> " — " <> msg
+    reportBackfillFailure _ = pure ()
 
 -- | Cache-first KRDICT fetch for the enrich fold: 'Left' on a transport or
 -- config error, 'Right Nothing' when the dictionary has no entry, 'Right
