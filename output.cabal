@@ -64,6 +64,7 @@ library
         Output.Domain.StoryHighlight
         Output.Domain.DailySession
         Output.Domain.Speech
+        Output.Domain.Romanization
         Output.API.Server
         Output.API.Review
         Output.LLM.Persona
@@ -176,3 +177,4 @@ test-suite output-test
         Output.TUI.LookupSpec
         Output.TUI.MenuSpec
         Output.TUI.OnboardingSpec
+        Output.Domain.RomanizationSpec
