@@ -53,6 +53,8 @@ module Output.TUI.Types
     , applyModelFetch
     , moveModelCursor
     , pickModel
+    , applyLoadedDetection
+    , isLoadedEngine
       -- * Word Definition View
     , WordDefStatus(..)
     , WordDefState(..)
@@ -483,6 +485,7 @@ data PickerState = PickerState
     , pkSelectedEngine :: Maybe Engine     -- ^ Engine whose models are shown
     , pkModelStatus    :: ModelFetchStatus
     , pkModelCursor    :: Int              -- ^ 0-based highlighted model
+    , pkLoaded         :: Maybe (Engine, Text)  -- ^ Detected currently-loaded engine + its first model
     } deriving (Show, Eq)
 
 -- | Fresh picker state: engine registry loaded, nothing selected.
@@ -494,6 +497,7 @@ initialPickerState engines = PickerState
     , pkSelectedEngine = Nothing
     , pkModelStatus    = ModelFetchIdle
     , pkModelCursor    = 0
+    , pkLoaded         = Nothing
     }
 
 -- | Move the engine highlight by 'delta' (j/down = +1, k/up = -1), clamped to
@@ -540,6 +544,16 @@ pickModel s = do
             _                                 -> Nothing
     m  <- elemAt (pkModelCursor s) ms
     Just (e, m)
+
+-- | Record the result of loaded-engine detection: which engine (if any) is
+-- currently holding the GPU and the first model it serves. 'Nothing' clears it.
+applyLoadedDetection :: Maybe (Engine, Text) -> PickerState -> PickerState
+applyLoadedDetection loaded s = s { pkLoaded = loaded }
+
+-- | True when the given engine is the one currently loaded, compared by name
+-- (the registry's dedup key). Used to mark the loaded engine in the picker.
+isLoadedEngine :: Engine -> PickerState -> Bool
+isLoadedEngine e s = maybe False (\(le, _) -> engineName le == engineName e) (pkLoaded s)
 
 -- | Safe list indexing ('Nothing' when out of range) — avoids partial '!!'.
 elemAt :: Int -> [a] -> Maybe a
@@ -670,6 +684,7 @@ data AppEvent
     | SpeakDone (Maybe Text)                       -- TTS finished; Just err = failed
     | GradedDone (Either Text Verdict)             -- LLM grading result; Left err = model failed
     | ModelFetchDone (Either Text [Text])          -- Async model-list fetch result for the picker
+    | LoadedDetectionDone (Maybe (Engine, Text))   -- Async result: which engine is currently loaded
     deriving (Show, Eq)
 
 -- | Main application state

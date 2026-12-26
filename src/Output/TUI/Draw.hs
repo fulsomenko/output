@@ -954,15 +954,16 @@ drawEnginePicker s pk =
         , case asMessage s of
             Just msg -> padLeftRight 1 $ withAttr hintAttr $ txt msg
             Nothing  -> emptyWidget
-        , statusBar s "[j/k] Move  [Enter] Select  [Esc] Back"
+        , statusBar s "[j/k] Move  [Enter] Select  [c] Use loaded  [Esc] Back"
         ]
   where
     body = case pkPhase pk of
         PickerEngines -> vBox $
-            [ withAttr hintAttr $ txt "Choose an engine:" ] ++
+            [ withAttr hintAttr $ txt "Choose an engine:" ] ++ loadedHint ++
             [ padTop (Pad 1) $ rowLine (i == pkEngineCursor pk) label
             | (i, e) <- zip [0 :: Int ..] (pkEngines pk)
-            , let label = engineName e <> "   " <> engineHost e <> "   (" <> kindLabel (engineKind e) <> ")"
+            , let loadedMark = if isLoadedEngine e pk then "▶ " else "  "
+                  label = loadedMark <> engineName e <> "   " <> engineHost e <> "   (" <> kindLabel (engineKind e) <> ")"
             ]
         PickerFetchingModels ->
             withAttr hintAttr $ txt $
@@ -978,6 +979,12 @@ drawEnginePicker s pk =
             ModelFetchError err ->
                 withAttr incorrectAttr $ txt $ "Engine offline: " <> err
             _ -> withAttr hintAttr $ txt "No models loaded."
+    -- A banner naming the engine that is currently holding the GPU, so the
+    -- user can target the warm model with [c] instead of cold-loading another.
+    loadedHint = case pkLoaded pk of
+        Just (e, m) -> [ withAttr hintAttr $ txt $
+            "Currently loaded: " <> engineName e <> " / " <> m <> "   [c] use it" ]
+        Nothing     -> []
     rowLine selected t =
         let attr   = if selected then menuSelectedAttr else hintAttr
             marker = if selected then "> " else "  "

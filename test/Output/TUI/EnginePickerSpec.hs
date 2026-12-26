@@ -18,7 +18,7 @@ spec = do
     describe "initialPickerState" $ do
         it "starts in the engine phase with the registry loaded and nothing selected" $
             initialPickerState testEngines
-                `shouldBe` PickerState testEngines PickerEngines 0 Nothing ModelFetchIdle 0
+                `shouldBe` PickerState testEngines PickerEngines 0 Nothing ModelFetchIdle 0 Nothing
 
     describe "moveEngineCursor" $ do
         it "moves one step in the given direction" $
@@ -79,6 +79,31 @@ spec = do
 
         it "returns Nothing when the fetch errored (offline engine)" $
             pickModel (base { pkModelStatus = ModelFetchError "down" }) `shouldBe` Nothing
+
+    describe "applyLoadedDetection" $ do
+        it "records the detected loaded engine+model" $
+            applyLoadedDetection (Just (openaiEngine, "qwen4")) base
+                `shouldBe` base { pkLoaded = Just (openaiEngine, "qwen4") }
+
+        it "clears the marker when no engine is loaded" $
+            applyLoadedDetection Nothing (base { pkLoaded = Just (openaiEngine, "qwen4") })
+                `shouldBe` base
+
+        it "leaves the rest of the picker state untouched" $
+            applyLoadedDetection (Just (ollamaEngine, "gemma3:4b")) (modelsReady ["x"])
+                `shouldBe` (modelsReady ["x"]) { pkLoaded = Just (ollamaEngine, "gemma3:4b") }
+
+    describe "isLoadedEngine" $ do
+        it "is True for the engine that is currently loaded" $
+            isLoadedEngine openaiEngine (base { pkLoaded = Just (openaiEngine, "qwen4") })
+                `shouldBe` True
+
+        it "is False for a different engine" $
+            isLoadedEngine ollamaEngine (base { pkLoaded = Just (openaiEngine, "qwen4") })
+                `shouldBe` False
+
+        it "is False for every engine when nothing is loaded" $
+            isLoadedEngine ollamaEngine base `shouldBe` False
 
   where
     ollamaEngine = Engine "ollama" "http://localhost:11434" Ollama

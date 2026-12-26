@@ -62,7 +62,7 @@ import Output.Domain.TypingExercise (TypingExerciseType(..), TypingPrompt(..), c
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Ranks (milestoneFor, rankFor, rankNameFor)
 import Output.Domain.Settings (AppSettings(..), Language(..))
-import Output.LLM.Engine (Engine (..), fetchModels, loadEngines, applyEngineSelection)
+import Output.LLM.Engine (Engine (..), fetchModels, loadEngines, applyEngineSelection, detectLoadedEngine, probeEngine)
 import Output.Repository.Json
     ( runJsonRepository, saveSettings
     , appendSessionNote, saveWordDefinition
@@ -127,7 +127,7 @@ handleEvent chan ev = do
         HelpScreen              -> handleHelpEvent ev
         QuitConfirmScreen       -> handleQuitEvent ev
         LLMChatScreen           -> handleLLMChatEvent chan ev
-        SettingsScreen          -> handleSettingsEvent ev
+        SettingsScreen          -> handleSettingsEvent chan ev
         PersonaScreen           -> handlePersonaEvent ev
         LookupScreen            -> handleLookupEvent chan ev
         VocabularyScreen        -> handleVocabularyEvent chan ev
@@ -244,13 +244,19 @@ handleOnboardingEvent (VtyEvent (V.EvKey V.KEsc [])) =
 handleOnboardingEvent _ = pure ()
 
 -- | Open the engine/model picker with the registry loaded from disk.
-openEnginePicker :: EventM Name AppState ()
-openEnginePicker = do
+openEnginePicker :: BChan AppEvent -> EventM Name AppState ()
+openEnginePicker chan = do
     engines <- liftIO loadEngines
     modify $ \st -> st
         { asScreen  = EnginePickerScreen
         , asPicker  = Just (initialPickerState engines)
         }
+    -- Probe the registry in the background to find the engine that is
+    -- currently loaded (holding VRAM); the result marks it in the picker so
+    -- the user can target the warm engine instead of cold-loading another.
+    liftIO $ void $ forkIO $ do
+        result <- detectLoadedEngine probeEngine engines
+        writeBChan chan (LoadedDetectionDone result)
 
 -- | Handle the engine/model picker: j/k move the highlight in the current
 -- phase, Enter selects an engine (fetching its models) or a model (setting the
@@ -264,9 +270,30 @@ handleEnginePickerEvent _ (VtyEvent (V.EvKey (V.KChar 'j') [])) = movePickerHigh
 handleEnginePickerEvent _ (VtyEvent (V.EvKey V.KUp [])) = movePickerHighlight (-1)
 handleEnginePickerEvent _ (VtyEvent (V.EvKey (V.KChar 'k') [])) = movePickerHighlight (-1)
 handleEnginePickerEvent chan (VtyEvent (V.EvKey V.KEnter [])) = pickerEnter chan
+handleEnginePickerEvent _ (VtyEvent (V.EvKey (V.KChar 'c') [])) = useLoadedEngine
 handleEnginePickerEvent _ (VtyEvent (V.EvKey V.KEsc [])) =
     modify $ \st -> st { asScreen = SettingsScreen, asPicker = Nothing }
 handleEnginePickerEvent _ _ = pure ()
+
+-- | Target the currently-loaded engine+model (detected on open). This never
+-- restarts or unloads the warm engine — it just points the app's LLM target at
+-- whatever is already in VRAM, mirroring the engine-switch "don't throw away a
+-- warm model" guard. No-op with a message when nothing is loaded.
+useLoadedEngine :: EventM Name AppState ()
+useLoadedEngine = do
+    s <- get
+    case asPicker s >>= pkLoaded of
+        Nothing ->
+            modify $ \st -> st { asMessage = Just "No engine is currently loaded" }
+        Just (engine, model) -> do
+            let new = applyEngineSelection (asSettings s) engine model
+            modify $ \st -> st
+                { asSettings = new
+                , asScreen   = SettingsScreen
+                , asPicker   = Nothing
+                , asMessage  = Just ("LLM target (loaded): " <> engineName engine <> " / " <> model)
+                }
+            liftIO $ saveSettings new
 
 -- | Move the highlight in whichever phase is active (engines or models).
 movePickerHighlight :: Int -> EventM Name AppState ()
@@ -1200,22 +1227,22 @@ sendChatMessage chan = do
                             Right full -> writeBChan chan (LLMStreamDone full)
 
 -- | Handle settings screen events.
-handleSettingsEvent :: BrickEvent Name AppEvent -> EventM Name AppState ()
+handleSettingsEvent :: BChan AppEvent -> BrickEvent Name AppEvent -> EventM Name AppState ()
 -- Esc: cancel goal editing when active, otherwise leave the settings screen
-handleSettingsEvent (VtyEvent (V.EvKey V.KEsc [])) = do
+handleSettingsEvent _ (VtyEvent (V.EvKey V.KEsc [])) = do
     s <- get
     case asGoalEdit s of
         Just _  -> modify $ \st -> st { asGoalEdit = Nothing }
         Nothing -> modify $ \st -> st { asScreen = MainMenuScreen }
 -- Enter: confirm the goal edit when active, otherwise leave the settings screen
-handleSettingsEvent (VtyEvent (V.EvKey V.KEnter [])) = do
+handleSettingsEvent _ (VtyEvent (V.EvKey V.KEnter [])) = do
     s <- get
     case asGoalEdit s of
         Just (field, buf) -> commitGoalEdit field buf
         Nothing           -> modify $ \st -> st { asScreen = MainMenuScreen }
 -- Characters: digits extend the goal buffer while editing; otherwise 'l'
 -- toggles language, 'p' opens persona, 'g'/'m' start goal editing
-handleSettingsEvent (VtyEvent (V.EvKey (V.KChar c) [])) = do
+handleSettingsEvent chan (VtyEvent (V.EvKey (V.KChar c) [])) = do
     s <- get
     case asGoalEdit s of
         Just (field, buf)
@@ -1233,14 +1260,14 @@ handleSettingsEvent (VtyEvent (V.EvKey (V.KChar c) [])) = do
             'p' -> modify $ \st -> st { asScreen = PersonaScreen }
             'g' -> startGoalEdit GoalEditReviews
             'm' -> startGoalEdit GoalEditMinutes
-            'e' -> openEnginePicker
+            'e' -> openEnginePicker chan
             _   -> pure ()
 -- Backspace trims the goal buffer while editing
-handleSettingsEvent (VtyEvent (V.EvKey V.KBS [])) =
+handleSettingsEvent _ (VtyEvent (V.EvKey V.KBS [])) =
     modify $ \s -> case asGoalEdit s of
         Nothing           -> s
         Just (field, buf) -> s { asGoalEdit = Just (field, T.dropEnd 1 buf) }
-handleSettingsEvent _ = pure ()
+handleSettingsEvent _ _ = pure ()
 
 -- | Seed the goal edit buffer from the configured goal.
 startGoalEdit :: GoalEditField -> EventM Name AppState ()

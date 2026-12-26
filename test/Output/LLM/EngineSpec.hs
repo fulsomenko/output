@@ -20,6 +20,8 @@ import Output.LLM.Engine
     , applyEngineSelection
     , loadEnginesFrom
     , saveEnginesTo
+    , firstLoadedEngine
+    , detectLoadedEngine
     )
 import Output.Domain.Settings (AppSettings (..), defaultSettings, ProviderKind (..))
 
@@ -92,6 +94,44 @@ spec = do
                 loaded <- loadEnginesFrom scratchPath
                 loaded `shouldBe` defaultEngines
 
+    describe "firstLoadedEngine" $ do
+        it "returns the first engine that is up, with its first served model" $
+            firstLoadedEngine
+                [ (offlineE, Left "connection refused")
+                , (loadedE,  Right ["qwen4:35b", "other"])
+                ]
+                `shouldBe` Just (loadedE, "qwen4:35b")
+
+        it "skips an engine that answers but serves no models" $
+            firstLoadedEngine
+                [ (offlineE, Left "refused")
+                , (emptyE,   Right [])
+                , (loadedE,  Right ["qwen4"])
+                ]
+                `shouldBe` Just (loadedE, "qwen4")
+
+        it "returns Nothing when no engine is up" $
+            firstLoadedEngine
+                [ (offlineE,  Left "refused")
+                , (offlineE2, Left "timeout")
+                ]
+                `shouldBe` (Nothing :: Maybe (Engine, Text))
+
+        it "returns Nothing for an empty registry" $
+            firstLoadedEngine [] `shouldBe` (Nothing :: Maybe (Engine, Text))
+
+    describe "detectLoadedEngine" $ do
+        it "probes each engine and returns the one that is loaded" $ do
+            let probe e | engineName e == "vendor-q80" = pure (Right ["/models/qwen4.gguf"])
+                       | otherwise                     = pure (Left "offline")
+                vendor = openaiEngine { engineName = "vendor-q80", engineHost = "http://100.64.0.5:18086" }
+            detectLoadedEngine probe [ollamaEngine, vendor]
+                `shouldReturn` Just (vendor, "/models/qwen4.gguf")
+
+        it "returns Nothing when every engine is offline" $
+            detectLoadedEngine (\_ -> pure (Left "offline")) [ollamaEngine, openaiEngine]
+                `shouldReturn` (Nothing :: Maybe (Engine, Text))
+
     describe "applyEngineSelection" $ do
         it "points settings at an OpenAI engine's host/kind and the picked model" $
             let s = applyEngineSelection defaultSettings openaiEngine "qwen4:35b"
@@ -110,6 +150,10 @@ spec = do
   where
     ollamaEngine = Engine "ollama" "http://localhost:11434" Ollama
     openaiEngine = Engine "llama-server" "http://a-workstation:18080" OpenAI
+    loadedE  = Engine "ampere" "http://100.64.0.5:18082" OpenAI
+    offlineE = Engine "llama-server" "http://100.64.0.5:18080" OpenAI
+    offlineE2 = Engine "ollama" "http://localhost:11434" Ollama
+    emptyE   = Engine "ampere" "http://100.64.0.5:18082" OpenAI
 
     scratchPath = "dist-newstyle/engines-test.json"
 

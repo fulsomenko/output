@@ -21,6 +21,9 @@ module Output.LLM.Engine
     , fetchModelsWith
     , fetchModels
     , applyEngineSelection
+    , firstLoadedEngine
+    , detectLoadedEngine
+    , probeEngine
     ) where
 
 import Control.Exception (try, SomeException)
@@ -123,6 +126,30 @@ applyEngineSelection s engine model = s
     , settingsOllamaHost  = engineHost engine
     , settingsOllamaModel = model
     }
+
+-- | Pure core of loaded-engine detection: from a list of @(engine, probe
+-- result)@ pairs, return the first engine that is up — i.e. its probe
+-- succeeded with a non-empty model list — together with the first model it
+-- serves. Engines that are offline ('Left') or serve no models are skipped.
+-- 'Nothing' when no engine is loaded.
+firstLoadedEngine :: [(Engine, Either Text [Text])] -> Maybe (Engine, Text)
+firstLoadedEngine [] = Nothing
+firstLoadedEngine ((e, Right (m:_)) : _) = Just (e, m)
+firstLoadedEngine (_ : rest) = firstLoadedEngine rest
+
+-- | Probe each engine in order and return the first that is currently loaded,
+-- along with the first model it serves; 'Nothing' when none answers. The probe
+-- function is injectable so specs avoid real network I/O — pass 'fetchModels'
+-- (or 'probeEngine') for live detection.
+detectLoadedEngine :: (Engine -> IO (Either Text [Text])) -> [Engine] -> IO (Maybe (Engine, Text))
+detectLoadedEngine probe engines =
+    firstLoadedEngine <$> mapM (\e -> fmap ((,) e) (probe e)) engines
+
+-- | Live probe of a single engine: fetch the models it serves over HTTP.
+-- Graceful — 'Left' when the engine is offline, never throws. This is the
+-- probe 'detectLoadedEngine' uses for real detection.
+probeEngine :: Engine -> IO (Either Text [Text])
+probeEngine = fetchModels
 
 -- | HTTP GET a URL, returning the body as 'Text' or 'Left' on failure
 -- (connection error or non-2xx status).
