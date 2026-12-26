@@ -42,11 +42,13 @@ spec = do
             let act3 = makeActivity (makeLocalTime 2024 11 2)
             calculateStreak now [act1, act2, act3] `shouldBe` StreakResult 3 False
 
-        it "breaks streak on gap in activities" $ do
+        it "bridges a single missed day inside the chain with grace" $ do
+            -- Practiced today (11/4) and 11/2, missed 11/3: the grace day
+            -- bridges the gap instead of resetting the streak.
             let now = makeLocalTime 2024 11 4
             let act1 = makeActivity (makeLocalTime 2024 11 4)
             let act2 = makeActivity (makeLocalTime 2024 11 2)  -- Gap on 11/3
-            calculateStreak now [act1, act2] `shouldBe` StreakResult 1 False
+            calculateStreak now [act1, act2] `shouldBe` StreakResult 2 True
 
         it "ignores duplicate dates" $ do
             let now = makeLocalTime 2024 11 3
@@ -96,6 +98,20 @@ spec = do
             let now = makeLocalTime 2024 11 5
             let act1 = makeActivity (makeLocalTime 2024 11 4)
             calculateStreak now [act1] `shouldBe` StreakResult 1 False
+
+        it "bridges a single missed day when the chain ends yesterday" $ do
+            -- Practiced 11/3 and 11/1, missed 11/2; today is 11/4 (no practice yet).
+            let now = makeLocalTime 2024 11 4
+            let act1 = makeActivity (makeLocalTime 2024 11 3)
+            let act2 = makeActivity (makeLocalTime 2024 11 1)
+            calculateStreak now [act1, act2] `shouldBe` StreakResult 2 True
+
+        it "does not bridge two consecutive missed days" $ do
+            -- Practiced 11/4, then 11/1; 11/2 and 11/3 both missed (two-day gap).
+            let now = makeLocalTime 2024 11 4
+            let act1 = makeActivity (makeLocalTime 2024 11 4)
+            let act2 = makeActivity (makeLocalTime 2024 11 1)
+            calculateStreak now [act1, act2] `shouldBe` StreakResult 1 False
 
 -- Helper functions
 makeLocalTime :: Int -> Int -> Int -> LocalTime

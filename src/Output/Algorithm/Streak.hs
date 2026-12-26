@@ -28,14 +28,15 @@ data StreakResult = StreakResult
 --   before yesterday and flag 'srGraceUsed'
 -- * two or more consecutive missed days → streak resets
 --
--- Gaps strictly inside the chain (older than the live boundary) break it.
+-- A single missed day anywhere inside the chain is bridged as a grace day
+-- (flagging 'srGraceUsed'); two or more consecutive missed days break it.
 calculateStreak :: LocalTime -> [ActivityEntry] -> StreakResult
 calculateStreak currentDate activities = case uniqueDates of
     [] -> StreakResult 0 False
     (newest:_)
-        | newest == today     -> StreakResult (countFrom today uniqueDates) False
-        | newest == yesterday -> StreakResult (countFrom yesterday uniqueDates) False
-        | newest == dayBefore -> StreakResult (countFrom dayBefore uniqueDates) True
+        | newest == today     -> let (n, g) = countFrom today uniqueDates     in StreakResult n g
+        | newest == yesterday -> let (n, g) = countFrom yesterday uniqueDates in StreakResult n g
+        | newest == dayBefore -> StreakResult (fst (countFrom dayBefore uniqueDates)) True
         | otherwise           -> StreakResult 0 False
   where
     sortedActivities = sortBy (comparing (Down . actDate)) activities
@@ -45,14 +46,18 @@ calculateStreak currentDate activities = case uniqueDates of
     yesterday = prevDay today
     dayBefore = prevDay yesterday
 
--- | Count a strictly consecutive chain of days, newest first, from 'start'.
-countFrom :: (Integer, Int, Int) -> [(Integer, Int, Int)] -> Int
-countFrom start dates = go start dates 0
+-- | Count a streak chain newest-first from 'start', bridging at most ONE
+-- single-day gap (a grace day). Two or more consecutive missed days break the
+-- chain. Returns the number of practice days counted and whether a grace day
+-- was used to bridge a gap inside the chain.
+countFrom :: (Integer, Int, Int) -> [(Integer, Int, Int)] -> (Int, Bool)
+countFrom start dates = go start dates (0 :: Int) False
   where
-    go _ [] n = n
-    go expected (d:ds) n
-        | d == expected = go (prevDay expected) ds (n + 1)
-        | otherwise = n
+    go _ [] n g = (n, g)
+    go expected (d:ds) n g
+        | d == expected                = go (prevDay expected) ds (n + 1) g
+        | not g, d == prevDay expected = go (prevDay d) ds (n + 1) True  -- bridge one missed day
+        | otherwise                    = (n, g)
 
 -- | Extract just the date part from a LocalTime
 extractDate :: LocalTime -> (Integer, Int, Int)
