@@ -20,6 +20,7 @@ module Output.LLM.Engine
     , parseEngineModels
     , fetchModelsWith
     , fetchModels
+    , applyEngineSelection
     ) where
 
 import Control.Exception (try, SomeException)
@@ -35,7 +36,7 @@ import Network.HTTP.Types (statusCode)
 import System.Directory (doesFileExist, createDirectoryIfMissing)
 import System.FilePath (takeDirectory)
 
-import Output.Domain.Settings (ProviderKind (..))
+import Output.Domain.Settings (AppSettings (..), ProviderKind (..))
 import Output.LLM.Provider (parseOllamaModels, parseOpenAIModels)
 
 -- | A named LLM engine endpoint: a base URL plus the protocol it speaks.
@@ -112,6 +113,16 @@ loadEngines = loadEnginesFrom defaultEnginesPath
 -- | Save the engine registry to the default path.
 saveEngines :: [Engine] -> IO ()
 saveEngines = saveEnginesTo defaultEnginesPath
+
+-- | Apply an engine+model pick to the app settings: the picked engine becomes
+-- the active provider/host and the model the active model. Other settings are
+-- left untouched. This is the pure core of the picker's persistence.
+applyEngineSelection :: AppSettings -> Engine -> Text -> AppSettings
+applyEngineSelection s engine model = s
+    { settingsProvider    = engineKind engine
+    , settingsOllamaHost  = engineHost engine
+    , settingsOllamaModel = model
+    }
 
 -- | HTTP GET a URL, returning the body as 'Text' or 'Left' on failure
 -- (connection error or non-2xx status).

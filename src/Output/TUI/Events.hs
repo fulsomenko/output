@@ -62,7 +62,7 @@ import Output.Domain.TypingExercise (TypingExerciseType(..), TypingPrompt(..), c
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Ranks (milestoneFor, rankFor, rankNameFor)
 import Output.Domain.Settings (AppSettings(..), Language(..))
-import Output.LLM.Engine (Engine (..), fetchModels, loadEngines)
+import Output.LLM.Engine (Engine (..), fetchModels, loadEngines, applyEngineSelection)
 import Output.Repository.Json
     ( runJsonRepository, saveSettings
     , appendSessionNote, saveWordDefinition
@@ -306,12 +306,7 @@ selectModel pk = case pickModel pk of
     Nothing -> pure ()
     Just (engine, model) -> do
         s <- get
-        let old   = asSettings s
-            new   = old
-                { settingsProvider    = engineKind engine
-                , settingsOllamaHost  = engineHost engine
-                , settingsOllamaModel = model
-                }
+        let new = applyEngineSelection (asSettings s) engine model
         modify $ \st -> st
             { asSettings = new
             , asScreen   = SettingsScreen

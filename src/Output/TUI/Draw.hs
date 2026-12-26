@@ -902,8 +902,9 @@ drawSettings s =
                        (\l -> "TOPIK " <> T.pack (show l))
                        (settingsKoreanLevel settings))
             , padTop (Pad 1) $ withAttr hintAttr hBorder
-            , padTop (Pad 1) $ row "Ollama host"  (settingsOllamaHost settings)
-            , padTop (Pad 1) $ row "Ollama model" (settingsOllamaModel settings)
+            , padTop (Pad 1) $ row "Provider" (providerLabel (settingsProvider settings))
+            , padTop (Pad 1) $ row "Host"  (settingsOllamaHost settings)
+            , padTop (Pad 1) $ row "Model" (settingsOllamaModel settings)
             , padTop (Pad 1) $ withAttr hintAttr hBorder
             , padTop (Pad 1) $ goalRow s
             ]
@@ -937,6 +938,8 @@ drawSettings s =
             , withAttr valAttr $ txt $ revDisplay <> " / " <> minDisplay
             ]
     padRight' n t = t <> T.replicate (max 0 (n - T.length t)) " "
+    providerLabel Ollama = "Ollama"
+    providerLabel OpenAI = "OpenAI-compatible (llama.cpp)"
 
 -- | Draw the engine/model picker: the engine list (PickerEngines), a loading
 -- notice (PickerFetchingModels), or the selected engine's model list / offline

@@ -17,10 +17,11 @@ import Output.LLM.Engine
     , modelsPath
     , parseEngineModels
     , fetchModelsWith
+    , applyEngineSelection
     , loadEnginesFrom
     , saveEnginesTo
     )
-import Output.Domain.Settings (ProviderKind (..))
+import Output.Domain.Settings (AppSettings (..), defaultSettings, ProviderKind (..))
 
 spec :: Spec
 spec = do
@@ -90,6 +91,21 @@ spec = do
                 writeFile scratchPath "not json {{{"
                 loaded <- loadEnginesFrom scratchPath
                 loaded `shouldBe` defaultEngines
+
+    describe "applyEngineSelection" $ do
+        it "points settings at an OpenAI engine's host/kind and the picked model" $
+            let s = applyEngineSelection defaultSettings openaiEngine "qwen4:35b"
+            in do
+                settingsProvider    s `shouldBe` OpenAI
+                settingsOllamaHost  s `shouldBe` "http://a-workstation:18080"
+                settingsOllamaModel s `shouldBe` "qwen4:35b"
+
+        it "points settings at an Ollama engine's host/kind and the picked model" $
+            let s = applyEngineSelection defaultSettings ollamaEngine "gemma3:4b"
+            in do
+                settingsProvider    s `shouldBe` Ollama
+                settingsOllamaHost  s `shouldBe` "http://localhost:11434"
+                settingsOllamaModel s `shouldBe` "gemma3:4b"
 
   where
     ollamaEngine = Engine "ollama" "http://localhost:11434" Ollama
