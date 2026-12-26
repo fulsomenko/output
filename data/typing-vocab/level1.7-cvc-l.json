@@ -1,0 +1,57 @@
+{
+  "level": 17,
+  "name": "1.7 CVC (ㄹ)",
+  "description": "Words with ㄹ batchim: 살 물 달.",
+  "words": [
+    {
+      "korean": "물",
+      "english": "Water",
+      "romanization": "mul"
+    },
+    {
+      "korean": "날씨",
+      "english": "Weather",
+      "romanization": "nalSSi"
+    },
+    {
+      "korean": "과일",
+      "english": "Fruit",
+      "romanization": "gwaeil"
+    },
+    {
+      "korean": "달다",
+      "english": "Sweet",
+      "romanization": "dalda"
+    },
+    {
+      "korean": "오늘",
+      "english": "Today",
+      "romanization": "oneul"
+    },
+    {
+      "korean": "내일",
+      "english": "Tomorrow",
+      "romanization": "naeil"
+    },
+    {
+      "korean": "초콜릿",
+      "english": "Chocolate",
+      "romanization": "chokollit"
+    },
+    {
+      "korean": "해물",
+      "english": "Seafood",
+      "romanization": "haemul"
+    },
+    {
+      "korean": "꿀",
+      "english": "Honey",
+      "romanization": "mul"
+    },
+    {
+      "korean": "설탕",
+      "english": "Sugar",
+      "romanization": "seoltang"
+    }
+  ]
+}

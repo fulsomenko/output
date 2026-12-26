@@ -1,0 +1,67 @@
+{
+  "level": 14,
+  "name": "1.4 CVC (ㄴ)",
+  "description": "Words with ㄴ batchim: 산 눈 한.",
+  "words": [
+    {
+      "korean": "안녕하세요",
+      "english": "Hello",
+      "romanization": "annyeonghaseyo"
+    },
+    {
+      "korean": "친구",
+      "english": "Friend",
+      "romanization": "chingu"
+    },
+    {
+      "korean": "계란",
+      "english": "Egg",
+      "romanization": "gyeoran"
+    },
+    {
+      "korean": "라면",
+      "english": "Ramen",
+      "romanization": "ramyeon"
+    },
+    {
+      "korean": "컵라면",
+      "english": "Cup noodles",
+      "romanization": "keopramyeon"
+    },
+    {
+      "korean": "돈",
+      "english": "Money",
+      "romanization": "don"
+    },
+    {
+      "korean": "신다",
+      "english": "Sour",
+      "romanization": "shinda"
+    },
+    {
+      "korean": "탄산음료",
+      "english": "Soda",
+      "romanization": "tansan-eumryo"
+    },
+    {
+      "korean": "와인",
+      "english": "Wine",
+      "romanization": "win"
+    },
+    {
+      "korean": "간식",
+      "english": "Snack",
+      "romanization": "gansik"
+    },
+    {
+      "korean": "생선",
+      "english": "Fish",
+      "romanization": "saengseon"
+    },
+    {
+      "korean": "문어",
+      "english": "Octopus",
+      "romanization": "muneo"
+    }
+  ]
+}

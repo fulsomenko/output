@@ -1,0 +1,37 @@
+{
+  "level": 8,
+  "name": "8 Full Sentences",
+  "description": "Full sentences using every jamo you have learned.",
+  "words": [
+    {
+      "korean": "안녕하세요",
+      "english": "hello",
+      "romanization": "annyeonghaseyo"
+    },
+    {
+      "korean": "감사합니다",
+      "english": "thank you",
+      "romanization": "gamsahamnida"
+    },
+    {
+      "korean": "사랑합니다",
+      "english": "I love you",
+      "romanization": "saranghamnida"
+    },
+    {
+      "korean": "죄송합니다",
+      "english": "I am sorry",
+      "romanization": "joesonghamnida"
+    },
+    {
+      "korean": "만나서 반갑습니다",
+      "english": "nice to meet you",
+      "romanization": "mannaseo bangapseumnida"
+    },
+    {
+      "korean": "오늘 날씨가 좋네요",
+      "english": "the weather is nice today",
+      "romanization": "oneul nalssiga jotneyo"
+    }
+  ]
+}

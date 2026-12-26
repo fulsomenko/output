@@ -1,0 +1,67 @@
+{
+  "level": 18,
+  "name": "1.8 CVC Mixed",
+  "description": "Any batchim pattern.",
+  "words": [
+    {
+      "korean": "안녕하세요",
+      "english": "Hello",
+      "romanization": "annyeonghaseyo"
+    },
+    {
+      "korean": "감사합니다",
+      "english": "Thank you",
+      "romanization": "gamsahamnida"
+    },
+    {
+      "korean": "물",
+      "english": "Water",
+      "romanization": "mul"
+    },
+    {
+      "korean": "밥",
+      "english": "Rice",
+      "romanization": "bap"
+    },
+    {
+      "korean": "학교",
+      "english": "School",
+      "romanization": "hakgyo"
+    },
+    {
+      "korean": "친구",
+      "english": "Friend",
+      "romanization": "chingu"
+    },
+    {
+      "korean": "가족",
+      "english": "Family",
+      "romanization": "gajok"
+    },
+    {
+      "korean": "날씨",
+      "english": "Weather",
+      "romanization": "nalSSi"
+    },
+    {
+      "korean": "책",
+      "english": "Book",
+      "romanization": "chaek"
+    },
+    {
+      "korean": "좋다",
+      "english": "Good",
+      "romanization": "jota"
+    },
+    {
+      "korean": "작다",
+      "english": "Small",
+      "romanization": "jakda"
+    },
+    {
+      "korean": "먹다",
+      "english": "Eat",
+      "romanization": "meokda"
+    }
+  ]
+}

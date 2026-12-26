@@ -1,0 +1,67 @@
+{
+  "level": 15,
+  "name": "1.5 CVC (ㅁ)",
+  "description": "Words with ㅁ batchim: 침 심 힘.",
+  "words": [
+    {
+      "korean": "감사합니다",
+      "english": "Thank you",
+      "romanization": "gamsahamnida"
+    },
+    {
+      "korean": "김치",
+      "english": "Kimchi",
+      "romanization": "kimchi"
+    },
+    {
+      "korean": "지금",
+      "english": "Now",
+      "romanization": "jigeum"
+    },
+    {
+      "korean": "아침",
+      "english": "Morning",
+      "romanization": "achim"
+    },
+    {
+      "korean": "점심",
+      "english": "Lunch",
+      "romanization": "japseum"
+    },
+    {
+      "korean": "탄산음료",
+      "english": "Soda",
+      "romanization": "tansan-eumryo"
+    },
+    {
+      "korean": "아이스크림",
+      "english": "Ice cream",
+      "romanization": "aiseukeurim"
+    },
+    {
+      "korean": "시금치",
+      "english": "Spinach",
+      "romanization": "simgich"
+    },
+    {
+      "korean": "감자",
+      "english": "Potato",
+      "romanization": "gamja"
+    },
+    {
+      "korean": "감",
+      "english": "Persimmon",
+      "romanization": "gam"
+    },
+    {
+      "korean": "소금",
+      "english": "Salt",
+      "romanization": "sogeum"
+    },
+    {
+      "korean": "기름",
+      "english": "Oil",
+      "romanization": "gireum"
+    }
+  ]
+}

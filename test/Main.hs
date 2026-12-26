@@ -11,6 +11,7 @@ import qualified Output.Domain.TypesSpec as Types
 import qualified Output.Dict.CacheSpec as Cache
 import qualified Output.Repository.LearnedWordsSpec as LearnedWords
 import qualified Output.Domain.TypingWordSpec as TypingWord
+import qualified Output.Domain.TypingVocabSpec as TypingVocab
 import qualified Output.Domain.ServicePortsSpec as ServicePorts
 import qualified Output.Domain.DefinitionRecallSpec as DefinitionRecall
 import qualified Output.Domain.PronunciationSpec as Pronunciation
@@ -56,6 +57,7 @@ main = hspec $ do
     describe "Cache" Cache.spec
     describe "LearnedWords" LearnedWords.spec
     describe "TypingWord" TypingWord.spec
+    describe "TypingVocab" TypingVocab.spec
     describe "ServicePorts" ServicePorts.spec
     describe "DefinitionRecall" DefinitionRecall.spec
     describe "Pronunciation" Pronunciation.spec

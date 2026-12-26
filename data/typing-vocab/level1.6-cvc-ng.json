@@ -1,0 +1,67 @@
+{
+  "level": 16,
+  "name": "1.6 CVC (ㅇ)",
+  "description": "Words with ㅇ batchim: 강 공 동.",
+  "words": [
+    {
+      "korean": "안녕하세요",
+      "english": "Hello",
+      "romanization": "annyeonghaseyo"
+    },
+    {
+      "korean": "빵",
+      "english": "Bread",
+      "romanization": "pyang"
+    },
+    {
+      "korean": "식당",
+      "english": "Restaurant",
+      "romanization": "sikdang"
+    },
+    {
+      "korean": "시장",
+      "english": "Market",
+      "romanization": "siyang"
+    },
+    {
+      "korean": "생수",
+      "english": "Bottled water",
+      "romanization": "saengsu"
+    },
+    {
+      "korean": "생선",
+      "english": "Fish",
+      "romanization": "saengseon"
+    },
+    {
+      "korean": "양고기",
+      "english": "Lamb",
+      "romanization": "yanggodi"
+    },
+    {
+      "korean": "오징어",
+      "english": "Squid",
+      "romanization": "ojingeo"
+    },
+    {
+      "korean": "양파",
+      "english": "Onion",
+      "romanization": "yangpa"
+    },
+    {
+      "korean": "당근",
+      "english": "Carrot",
+      "romanization": "danggeun"
+    },
+    {
+      "korean": "복숭아",
+      "english": "Peach",
+      "romanization": "bokstangha"
+    },
+    {
+      "korean": "망고",
+      "english": "Mango",
+      "romanization": "mango"
+    }
+  ]
+}

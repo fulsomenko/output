@@ -1,0 +1,57 @@
+{
+  "level": 6,
+  "name": "6 Double Consonants",
+  "description": "Tense consonants: ㄲ ㄸ ㅃ ㅆ ㅉ — 아빠 오빠 꽃.",
+  "words": [
+    {
+      "korean": "아빠",
+      "english": "dad",
+      "romanization": "appa"
+    },
+    {
+      "korean": "오빠",
+      "english": "older brother (f)",
+      "romanization": "oppa"
+    },
+    {
+      "korean": "꽃",
+      "english": "flower",
+      "romanization": "kkot"
+    },
+    {
+      "korean": "또",
+      "english": "again",
+      "romanization": "tto"
+    },
+    {
+      "korean": "싸우다",
+      "english": "to fight",
+      "romanization": "ssauda"
+    },
+    {
+      "korean": "짜다",
+      "english": "to weave/season",
+      "romanization": "jjada"
+    },
+    {
+      "korean": "빤다",
+      "english": "to wipe",
+      "romanization": "ppanda"
+    },
+    {
+      "korean": "뚱뚱하다",
+      "english": "to be fat",
+      "romanization": "ttungttunghada"
+    },
+    {
+      "korean": "꺼짐",
+      "english": "off (power)",
+      "romanization": "kkeojim"
+    },
+    {
+      "korean": "쌀",
+      "english": "rice (grain)",
+      "romanization": "ssal"
+    }
+  ]
+}

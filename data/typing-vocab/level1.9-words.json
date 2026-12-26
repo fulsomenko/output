@@ -1,0 +1,27 @@
+{
+  "level": 19,
+  "name": "1.9 Home Row Words",
+  "description": "Words using only home-row jamo: ㅁ ㄴ ㅇ ㄹ ㅎ ㅗ ㅓ ㅏ ㅣ.",
+  "words": [
+    {
+      "korean": "나",
+      "english": "I",
+      "romanization": "na"
+    },
+    {
+      "korean": "너",
+      "english": "You",
+      "romanization": "neo"
+    },
+    {
+      "korean": "오이",
+      "english": "Cucumber",
+      "romanization": "oi"
+    },
+    {
+      "korean": "와인",
+      "english": "Wine",
+      "romanization": "win"
+    }
+  ]
+}

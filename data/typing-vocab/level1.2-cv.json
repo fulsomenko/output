@@ -1,0 +1,102 @@
+{
+  "level": 12,
+  "name": "1.2 CV Syllables",
+  "description": "Home-row consonants with home-row vowels: 나 너 마 아.",
+  "words": [
+    {
+      "korean": "나",
+      "english": "na",
+      "romanization": "na"
+    },
+    {
+      "korean": "너",
+      "english": "neo",
+      "romanization": "neo"
+    },
+    {
+      "korean": "노",
+      "english": "no",
+      "romanization": "no"
+    },
+    {
+      "korean": "누",
+      "english": "nu",
+      "romanization": "nu"
+    },
+    {
+      "korean": "마",
+      "english": "ma",
+      "romanization": "ma"
+    },
+    {
+      "korean": "머",
+      "english": "meo",
+      "romanization": "meo"
+    },
+    {
+      "korean": "미",
+      "english": "mi",
+      "romanization": "mi"
+    },
+    {
+      "korean": "모",
+      "english": "mo",
+      "romanization": "mo"
+    },
+    {
+      "korean": "무",
+      "english": "mu",
+      "romanization": "mu"
+    },
+    {
+      "korean": "아",
+      "english": "a",
+      "romanization": "a"
+    },
+    {
+      "korean": "어",
+      "english": "eo",
+      "romanization": "eo"
+    },
+    {
+      "korean": "오",
+      "english": "o",
+      "romanization": "o"
+    },
+    {
+      "korean": "우",
+      "english": "u",
+      "romanization": "u"
+    },
+    {
+      "korean": "이",
+      "english": "i",
+      "romanization": "i"
+    },
+    {
+      "korean": "하",
+      "english": "ha",
+      "romanization": "ha"
+    },
+    {
+      "korean": "허",
+      "english": "heo",
+      "romanization": "heo"
+    },
+    {
+      "korean": "호",
+      "english": "ho",
+      "romanization": "ho"
+    },
+    {
+      "korean": "후",
+      "english": "hu",
+      "romanization": "hu"
+    },
+    {
+      "korean": "히",
+      "english": "hi",
+      "romanization": "hi"
+    }
+  ]
+}

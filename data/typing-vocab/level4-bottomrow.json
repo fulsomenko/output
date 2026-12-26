@@ -1,0 +1,62 @@
+{
+  "level": 4,
+  "name": "4 Bottom Row",
+  "description": "Add bottom row: ㅋ ㅌ ㅊ ㅍ ㅠ ㅜ ㅡ.",
+  "words": [
+    {
+      "korean": "커피",
+      "english": "coffee",
+      "romanization": "keopi"
+    },
+    {
+      "korean": "택시",
+      "english": "taxi",
+      "romanization": "taeksi"
+    },
+    {
+      "korean": "컴퓨터",
+      "english": "computer",
+      "romanization": "keompyuteo"
+    },
+    {
+      "korean": "치즈",
+      "english": "cheese",
+      "romanization": "chijeu"
+    },
+    {
+      "korean": "파티",
+      "english": "party",
+      "romanization": "pati"
+    },
+    {
+      "korean": "버스",
+      "english": "bus",
+      "romanization": "beoseu"
+    },
+    {
+      "korean": "친구",
+      "english": "friend",
+      "romanization": "chingu"
+    },
+    {
+      "korean": "한국",
+      "english": "Korea",
+      "romanization": "hanguk"
+    },
+    {
+      "korean": "최고",
+      "english": "best",
+      "romanization": "choego"
+    },
+    {
+      "korean": "피아노",
+      "english": "piano",
+      "romanization": "piano"
+    },
+    {
+      "korean": "부모",
+      "english": "parents",
+      "romanization": "bumo"
+    }
+  ]
+}

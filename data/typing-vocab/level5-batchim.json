@@ -1,0 +1,62 @@
+{
+  "level": 5,
+  "name": "5 Batchim",
+  "description": "Final consonants under the syllable: 밥 물 산 집.",
+  "words": [
+    {
+      "korean": "밥",
+      "english": "cooked rice",
+      "romanization": "bap"
+    },
+    {
+      "korean": "물",
+      "english": "water",
+      "romanization": "mul"
+    },
+    {
+      "korean": "산",
+      "english": "mountain",
+      "romanization": "san"
+    },
+    {
+      "korean": "집",
+      "english": "house",
+      "romanization": "jip"
+    },
+    {
+      "korean": "학교",
+      "english": "school",
+      "romanization": "hakgyo"
+    },
+    {
+      "korean": "사람",
+      "english": "person",
+      "romanization": "saram"
+    },
+    {
+      "korean": "감사",
+      "english": "gratitude",
+      "romanization": "gamsa"
+    },
+    {
+      "korean": "시간",
+      "english": "time",
+      "romanization": "sigan"
+    },
+    {
+      "korean": "음식",
+      "english": "food",
+      "romanization": "eumsik"
+    },
+    {
+      "korean": "문화",
+      "english": "culture",
+      "romanization": "munhwa"
+    },
+    {
+      "korean": "환경",
+      "english": "environment",
+      "romanization": "hwangyeong"
+    }
+  ]
+}

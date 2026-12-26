@@ -1,0 +1,67 @@
+{
+  "level": 11,
+  "name": "1.1 Finger Drills",
+  "description": "Press each key alone: jamo repeated three times.",
+  "words": [
+    {
+      "korean": "ㅁㅁㅁ",
+      "english": "m",
+      "romanization": "m"
+    },
+    {
+      "korean": "ㄴㄴㄴ",
+      "english": "n",
+      "romanization": "n"
+    },
+    {
+      "korean": "ㅇㅇㅇ",
+      "english": "ng",
+      "romanization": "ng"
+    },
+    {
+      "korean": "ㄹㄹㄹ",
+      "english": "l",
+      "romanization": "l"
+    },
+    {
+      "korean": "ㅎㅎㅎ",
+      "english": "h",
+      "romanization": "h"
+    },
+    {
+      "korean": "ㅂㅂㅂ",
+      "english": "b",
+      "romanization": "b"
+    },
+    {
+      "korean": "ㅅㅅㅅ",
+      "english": "s",
+      "romanization": "s"
+    },
+    {
+      "korean": "ㄱㄱㄱ",
+      "english": "g",
+      "romanization": "g"
+    },
+    {
+      "korean": "ㅏㅏㅏ",
+      "english": "a",
+      "romanization": "a"
+    },
+    {
+      "korean": "ㅓㅓㅓ",
+      "english": "eo",
+      "romanization": "eo"
+    },
+    {
+      "korean": "ㅗㅗㅗ",
+      "english": "o",
+      "romanization": "o"
+    },
+    {
+      "korean": "ㅣㅣㅣ",
+      "english": "i",
+      "romanization": "i"
+    }
+  ]
+}

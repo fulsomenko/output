@@ -1,0 +1,67 @@
+{
+  "level": 13,
+  "name": "1.3 CV Pairs",
+  "description": "Two-syllable words, no batchim.",
+  "words": [
+    {
+      "korean": "크다",
+      "english": "Big",
+      "romanization": "keuda"
+    },
+    {
+      "korean": "가다",
+      "english": "Go",
+      "romanization": "gada"
+    },
+    {
+      "korean": "오다",
+      "english": "Come",
+      "romanization": "oda"
+    },
+    {
+      "korean": "오이",
+      "english": "Cucumber",
+      "romanization": "oi"
+    },
+    {
+      "korean": "우유",
+      "english": "Milk",
+      "romanization": "uyu"
+    },
+    {
+      "korean": "채소",
+      "english": "Vegetable",
+      "romanization": "chaeso"
+    },
+    {
+      "korean": "야채",
+      "english": "Vegetables",
+      "romanization": "yachae"
+    },
+    {
+      "korean": "커피",
+      "english": "Coffee",
+      "romanization": "keopi"
+    },
+    {
+      "korean": "짜다",
+      "english": "Salty",
+      "romanization": "jjada"
+    },
+    {
+      "korean": "쓰다",
+      "english": "Bitter",
+      "romanization": "sseuda"
+    },
+    {
+      "korean": "가게",
+      "english": "Shop",
+      "romanization": "gagye"
+    },
+    {
+      "korean": "어제",
+      "english": "Yesterday",
+      "romanization": "eojje"
+    }
+  ]
+}

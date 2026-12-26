@@ -1,0 +1,67 @@
+{
+  "level": 3,
+  "name": "3 Top Row",
+  "description": "Add top row: ㅂ ㅈ ㄷ ㄱ ㅅ ㅛ ㅕ ㅑ ㅐ ㅔ.",
+  "words": [
+    {
+      "korean": "안녕하세요",
+      "english": "Hello",
+      "romanization": "annyeonghaseyo"
+    },
+    {
+      "korean": "감사합니다",
+      "english": "Thank you",
+      "romanization": "gamsahamnida"
+    },
+    {
+      "korean": "밥",
+      "english": "Rice",
+      "romanization": "bap"
+    },
+    {
+      "korean": "학교",
+      "english": "School",
+      "romanization": "hakgyo"
+    },
+    {
+      "korean": "가족",
+      "english": "Family",
+      "romanization": "gajok"
+    },
+    {
+      "korean": "나",
+      "english": "I",
+      "romanization": "na"
+    },
+    {
+      "korean": "너",
+      "english": "You",
+      "romanization": "neo"
+    },
+    {
+      "korean": "좋다",
+      "english": "Good",
+      "romanization": "jota"
+    },
+    {
+      "korean": "작다",
+      "english": "Small",
+      "romanization": "jakda"
+    },
+    {
+      "korean": "먹다",
+      "english": "Eat",
+      "romanization": "meokda"
+    },
+    {
+      "korean": "마시다",
+      "english": "Drink",
+      "romanization": "masida"
+    },
+    {
+      "korean": "가다",
+      "english": "Go",
+      "romanization": "gada"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-data
+data/*
 
 # Nix & direnv
 .direnv/
@@ -55,6 +55,7 @@ cabal.sandbox.config
 data/user-data/
 data/user-data/*
 !data/topik-vocab/
+!data/typing-vocab/
 
 # Common editor/IDE files
 *~

@@ -1,0 +1,97 @@
+{
+  "level": 2,
+  "name": "2 Simple Syllables",
+  "description": "Combine consonants and vowels: 나 너 아 오 이.",
+  "words": [
+    {
+      "korean": "나",
+      "english": "na",
+      "romanization": "na"
+    },
+    {
+      "korean": "너",
+      "english": "neo",
+      "romanization": "neo"
+    },
+    {
+      "korean": "노",
+      "english": "no",
+      "romanization": "no"
+    },
+    {
+      "korean": "누",
+      "english": "nu",
+      "romanization": "nu"
+    },
+    {
+      "korean": "마",
+      "english": "ma",
+      "romanization": "ma"
+    },
+    {
+      "korean": "머",
+      "english": "meo",
+      "romanization": "meo"
+    },
+    {
+      "korean": "미",
+      "english": "mi",
+      "romanization": "mi"
+    },
+    {
+      "korean": "모",
+      "english": "mo",
+      "romanization": "mo"
+    },
+    {
+      "korean": "무",
+      "english": "mu",
+      "romanization": "mu"
+    },
+    {
+      "korean": "아",
+      "english": "a",
+      "romanization": "a"
+    },
+    {
+      "korean": "나무",
+      "english": "tree",
+      "romanization": "tree"
+    },
+    {
+      "korean": "하나",
+      "english": "one",
+      "romanization": "one"
+    },
+    {
+      "korean": "아이",
+      "english": "child",
+      "romanization": "child"
+    },
+    {
+      "korean": "어머니",
+      "english": "mother",
+      "romanization": "mother"
+    },
+    {
+      "korean": "온라인",
+      "english": "online",
+      "romanization": "online"
+    },
+    {
+      "korean": "오이",
+      "english": "cucumber",
+      "romanization": "cucumber"
+    },
+    {
+      "korean": "노랑",
+      "english": "yellow",
+      "romanization": "yellow"
+    },
+    {
+      "korean": "나비",
+      "english": "butterfly",
+      "romanization": "butterfly"
+    }
+  ]
+}

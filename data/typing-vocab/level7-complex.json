@@ -1,0 +1,57 @@
+{
+  "level": 7,
+  "name": "7 Complex Words",
+  "description": "Longer, multi-syllable words mixing all rows.",
+  "words": [
+    {
+      "korean": "설명",
+      "english": "explanation",
+      "romanization": "seolmyeong"
+    },
+    {
+      "korean": "경험",
+      "english": "experience",
+      "romanization": "gyeongheom"
+    },
+    {
+      "korean": "개발",
+      "english": "development",
+      "romanization": "gaebal"
+    },
+    {
+      "korean": "환경",
+      "english": "environment",
+      "romanization": "hwangyeong"
+    },
+    {
+      "korean": "문화",
+      "english": "culture",
+      "romanization": "munhwa"
+    },
+    {
+      "korean": "과학",
+      "english": "science",
+      "romanization": "gwahak"
+    },
+    {
+      "korean": "역사",
+      "english": "history",
+      "romanization": "yeoksa"
+    },
+    {
+      "korean": "사회",
+      "english": "society",
+      "romanization": "sahoe"
+    },
+    {
+      "korean": "경제",
+      "english": "economy",
+      "romanization": "gyeongje"
+    },
+    {
+      "korean": "기술",
+      "english": "technology",
+      "romanization": "gisul"
+    }
+  ]
+}
