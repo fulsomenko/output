@@ -15,6 +15,8 @@ import Output.LLM.Provider
     , parseOpenAIContent
     , parseOpenAISSEDelta
     , sseDataPayload
+    , parseOllamaModels
+    , parseOpenAIModels
     )
 import Output.LLM.Client (OllamaMessage (..))
 
@@ -88,3 +90,29 @@ spec = do
 
         it "returns Nothing for empty lines" $
             sseDataPayload "" `shouldBe` Nothing
+
+    describe "parseOllamaModels" $ do
+        it "extracts model names from an /api/tags response" $
+            parseOllamaModels "{ \"models\": [ {\"name\": \"gemma3:4b\", \"size\": 123}, {\"name\": \"qwen2.5:14b\"} ] }"
+                `shouldBe` ["gemma3:4b", "qwen2.5:14b"]
+
+        it "returns [] for malformed JSON" $
+            parseOllamaModels "not json" `shouldBe` []
+
+        it "returns [] when the models field is missing" $
+            parseOllamaModels "{}" `shouldBe` []
+
+        it "skips entries without a name" $
+            parseOllamaModels "{ \"models\": [ {\"size\": 1}, {\"name\": \"llama3\"} ] }"
+                `shouldBe` ["llama3"]
+
+    describe "parseOpenAIModels" $ do
+        it "extracts model ids from a /v1/models response" $
+            parseOpenAIModels "{ \"object\": \"list\", \"data\": [ {\"id\": \"qwen4:35b-a3b\", \"object\": \"model\"}, {\"id\": \"other\"} ] }"
+                `shouldBe` ["qwen4:35b-a3b", "other"]
+
+        it "returns [] for malformed JSON" $
+            parseOpenAIModels "not json" `shouldBe` []
+
+        it "returns [] when the data field is missing" $
+            parseOpenAIModels "{}" `shouldBe` []

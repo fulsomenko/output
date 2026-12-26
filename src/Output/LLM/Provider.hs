@@ -17,10 +17,14 @@ module Output.LLM.Provider
     , parseOpenAIContent
     , parseOpenAISSEDelta
     , sseDataPayload
+      -- * Model listing (pure)
+    , parseOllamaModels
+    , parseOpenAIModels
     ) where
 
 import Control.Exception (try, SomeException)
 import Data.Aeson (Value (..), object, (.=), encode, eitherDecode)
+import Data.Maybe (mapMaybe)
 import qualified Data.Aeson.Key as K
 import qualified Data.Aeson.KeyMap as KM
 import qualified Data.ByteString as BS
@@ -92,6 +96,42 @@ sseDataPayload line
 firstEl :: [a] -> Maybe a
 firstEl []    = Nothing
 firstEl (x:_) = Just x
+
+-- * Model listing (pure)
+
+-- | Extract model names from an Ollama @/api/tags@ response body.
+-- '[]' for malformed input or a missing @models@ field.
+parseOllamaModels :: Text -> [Text]
+parseOllamaModels t = case decodeJson t of
+    Left _      -> []
+    Right (Object o) -> case KM.lookup (K.fromText "models") o of
+        Just (Array arr) -> mapMaybe name (V.toList arr)
+        _                -> []
+    Right _     -> []
+  where
+    name (Object m) = case KM.lookup (K.fromText "name") m of
+        Just (String n) -> Just n
+        _               -> Nothing
+    name _ = Nothing
+
+-- | Extract model ids from an OpenAI-compatible @/v1/models@ response body.
+-- '[]' for malformed input or a missing @data@ field.
+parseOpenAIModels :: Text -> [Text]
+parseOpenAIModels t = case decodeJson t of
+    Left _     -> []
+    Right (Object o) -> case KM.lookup (K.fromText "data") o of
+        Just (Array arr) -> mapMaybe ident (V.toList arr)
+        _                -> []
+    Right _    -> []
+  where
+    ident (Object m) = case KM.lookup (K.fromText "id") m of
+        Just (String i) -> Just i
+        _               -> Nothing
+    ident _ = Nothing
+
+-- | Decode JSON text into a 'Value' ('Left' on failure).
+decodeJson :: Text -> Either String Value
+decodeJson t = eitherDecode (BL.fromStrict (TEnc.encodeUtf8 t))
 
 -- * Provider abstraction
 
