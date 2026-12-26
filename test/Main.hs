@@ -33,6 +33,7 @@ import qualified Output.Domain.StoryHighlightSpec as StoryHighlight
 import qualified Output.Domain.StorySessionSpec as StorySession
 import qualified Output.LLM.AgentSpec as Agent
 import qualified Output.LLM.ProviderSpec as Provider
+import qualified Output.LLM.EngineSpec as Engine
 import qualified Output.API.ServerSpec as ApiServer
 import qualified Output.API.ReviewSpec as ApiReview
 import qualified Output.Dict.KrdictSpec as Krdict
@@ -76,6 +77,7 @@ main = hspec $ do
     describe "StorySession" StorySession.spec
     describe "Agent" Agent.spec
     describe "Provider" Provider.spec
+    describe "Engine" Engine.spec
     describe "API.Server" ApiServer.spec
     describe "API.Review" ApiReview.spec
     describe "Krdict" Krdict.spec

@@ -1,0 +1,133 @@
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE ScopedTypeVariables #-}
+
+-- | LLM engine registry and model discovery backing the engine/model picker.
+-- An engine is a named endpoint — an Ollama server, or an OpenAI-compatible
+-- llama.cpp llama-server — persisted in @data/user-data/engines.json@. This
+-- module loads the registry (falling back to sensible defaults when the file
+-- is absent or corrupt) and fetches the models an engine currently serves,
+-- gracefully handling offline engines.
+module Output.LLM.Engine
+    ( Engine(..)
+    , defaultEngines
+    , defaultEnginesPath
+    , loadEngines
+    , saveEngines
+    , loadEnginesFrom
+    , saveEnginesTo
+    , modelsPath
+    , parseEngineModels
+    , fetchModelsWith
+    , fetchModels
+    ) where
+
+import Control.Exception (try, SomeException)
+import Data.Aeson (FromJSON, ToJSON, decode, encode)
+import qualified Data.ByteString.Lazy as BL
+import Data.Text (Text)
+import qualified Data.Text as T
+import qualified Data.Text.Encoding as TEnc
+import Data.Text.Encoding.Error (lenientDecode)
+import GHC.Generics (Generic)
+import Network.HTTP.Client
+import Network.HTTP.Types (statusCode)
+import System.Directory (doesFileExist, createDirectoryIfMissing)
+import System.FilePath (takeDirectory)
+
+import Output.Domain.Settings (ProviderKind (..))
+import Output.LLM.Provider (parseOllamaModels, parseOpenAIModels)
+
+-- | A named LLM engine endpoint: a base URL plus the protocol it speaks.
+data Engine = Engine
+    { engineName :: Text        -- ^ Display name; unique, used as the dedup key.
+    , engineHost :: Text        -- ^ Base URL, e.g. "http://localhost:11434".
+    , engineKind :: ProviderKind
+    } deriving (Show, Eq, Generic)
+
+instance FromJSON Engine
+instance ToJSON Engine
+
+-- | Sensible defaults when engines.json is absent or unreadable: the local
+-- Ollama server plus the a-workstation llama.cpp instances.
+defaultEngines :: [Engine]
+defaultEngines =
+    [ Engine "ollama"       "http://localhost:11434"     Ollama
+    , Engine "llama-server" "http://a-workstation:18080" OpenAI
+    , Engine "ampere"       "http://a-workstation:18082" OpenAI
+    ]
+
+-- | Where the engine registry is persisted (relative to the repo root).
+defaultEnginesPath :: FilePath
+defaultEnginesPath = "data/user-data/engines.json"
+
+-- | The model-list endpoint path for a provider kind.
+modelsPath :: ProviderKind -> String
+modelsPath Ollama = "/api/tags"
+modelsPath OpenAI = "/v1/models"
+
+-- | Parse the models an engine serves from a model-list response body,
+-- dispatching on the engine's kind. '[]' for malformed input.
+parseEngineModels :: Engine -> Text -> [Text]
+parseEngineModels e body = case engineKind e of
+    Ollama -> parseOllamaModels body
+    OpenAI -> parseOpenAIModels body
+
+-- | Fetch an engine's models through an injectable fetch function — the seam
+-- the specs use to avoid real network I/O. 'Left' propagates the fetch error
+-- (engine offline); 'Right' parses the body into model names/ids.
+fetchModelsWith :: (String -> IO (Either Text Text)) -> Engine -> IO (Either Text [Text])
+fetchModelsWith fetch e = do
+    let url = T.unpack (engineHost e) ++ modelsPath (engineKind e)
+    result <- fetch url
+    pure $ case result of
+        Left err   -> Left err
+        Right body -> Right (parseEngineModels e body)
+
+-- | Fetch an engine's models over HTTP. Graceful: 'Left' on connection failure
+-- or a non-2xx status, never throws.
+fetchModels :: Engine -> IO (Either Text [Text])
+fetchModels = fetchModelsWith httpGetBody
+
+-- | Load the engine registry from a file; defaults when absent or corrupt.
+loadEnginesFrom :: FilePath -> IO [Engine]
+loadEnginesFrom filePath = do
+    exists <- doesFileExist filePath
+    if not exists
+        then pure defaultEngines
+        else do
+            content <- BL.readFile filePath
+            pure $ maybe defaultEngines id (decode content :: Maybe [Engine])
+
+-- | Save the engine registry to a file, creating parent directories.
+saveEnginesTo :: FilePath -> [Engine] -> IO ()
+saveEnginesTo filePath engines = do
+    createDirectoryIfMissing True (takeDirectory filePath)
+    BL.writeFile filePath (encode engines)
+
+-- | Load the engine registry from the default path.
+loadEngines :: IO [Engine]
+loadEngines = loadEnginesFrom defaultEnginesPath
+
+-- | Save the engine registry to the default path.
+saveEngines :: [Engine] -> IO ()
+saveEngines = saveEnginesTo defaultEnginesPath
+
+-- | HTTP GET a URL, returning the body as 'Text' or 'Left' on failure
+-- (connection error or non-2xx status).
+httpGetBody :: String -> IO (Either Text Text)
+httpGetBody url = do
+    result <- try go
+    case result of
+        Left (ex :: SomeException) ->
+            pure $ Left $ "engine unreachable: " <> T.pack (show ex)
+        Right v -> pure v
+  where
+    go = do
+        manager <- newManager defaultManagerSettings
+        req <- parseRequest url
+        resp <- httpLbs req manager
+        let status = statusCode (responseStatus resp)
+        if status >= 200 && status < 300
+            then pure $ Right (TEnc.decodeUtf8With lenientDecode (BL.toStrict (responseBody resp)))
+            else pure $ Left $ "engine returned HTTP " <> T.pack (show status)
