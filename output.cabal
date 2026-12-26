@@ -50,6 +50,7 @@ library
         Output.Dict.Krdict
         Output.Dict.Suggest
         Output.LLM.Client
+        Output.LLM.Provider
         Output.LLM.Generator
         Output.LLM.Backfill
         Output.LLM.Grader
@@ -170,6 +171,7 @@ test-suite output-test
         Output.Domain.SettingsSpec
         Output.Domain.SpeechSpec
         Output.LLM.AgentSpec
+        Output.LLM.ProviderSpec
         Output.API.ServerSpec
         Output.API.ReviewSpec
         Output.Dict.KrdictSpec

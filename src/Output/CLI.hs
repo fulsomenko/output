@@ -33,7 +33,7 @@ import Output.Dict.Krdict
     )
 import Output.Repository.Json (runJsonRepository, loadLearnedWords, loadSettings)
 import qualified Output.LLM.Backfill as Backfill
-import Output.LLM.Client (ollamaFromSettings)
+import Output.LLM.Provider (providerFromSettings)
 import Output.Repository.LearnedWords (saveKrdictWord)
 import Output.Repository.EnrichWords
     ( needsEnrichment
@@ -263,7 +263,7 @@ enrichWords = do
             let exampleHollow = length (filter Backfill.needsExamples afterKrdict)
             TIO.putStrLn $ "Backfilling example sentences for " <> T.pack (show exampleHollow)
                 <> " card(s) via LLM ..."
-            backfillOutcomes <- Backfill.backfillWith (ollamaFromSettings settings) afterKrdict
+            backfillOutcomes <- Backfill.backfillWith (providerFromSettings settings) afterKrdict
             writeLearnedWordsAtomic (map Backfill.outcomeCard backfillOutcomes)
             let enriched   = length [ () | Enriched _ <- enrichOutcomes ]
                 skipped    = length [ () | SkippedEnrichment _ <- enrichOutcomes ]

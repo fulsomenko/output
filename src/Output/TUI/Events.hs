@@ -90,7 +90,8 @@ import Output.Algorithm.SessionPlan
     , aboutToForget
     , defaultNewCardCap
     )
-import Output.LLM.Client (streamOllama, ollamaFromSettings, OllamaConfig(..), OllamaMessage(..))
+import Output.LLM.Client (OllamaMessage (..))
+import Output.LLM.Provider (ChatProvider (..), providerFromSettings, withModel)
 import Output.LLM.Grader (gradeWith, GraderError(..), Verdict(..), verdictKindText)
 import Output.LLM.Agent (AgentTask(..), agentSystemPrompt, generateStoryPrompt, parseAssessmentLevel)
 import Output.LLM.Persona (Persona(..))
@@ -404,19 +405,18 @@ handleWritingDrill chan (VtyEvent (V.EvKey (V.KChar c) [])) = do
             modify $ \st -> st { asDrill = Just $ drill { dsUserInput = dsUserInput drill <> T.singleton c } }
 handleWritingDrill _ _ = pure ()
 
--- | Build the Ollama config for grading: use settingsGradingModel when set,
--- otherwise fall back to the general Ollama model.
-gradingConfig :: AppSettings -> OllamaConfig
-gradingConfig s = case settingsGradingModel s of
-    Just m  -> (ollamaFromSettings s) { ollamaModel = m }
-    Nothing -> ollamaFromSettings s
+-- | Build the provider for grading: use settingsGradingModel when set,
+-- otherwise fall back to the general model.
+gradingProvider :: AppSettings -> ChatProvider
+gradingProvider s =
+    withModel (providerFromSettings s) (fromMaybe (settingsOllamaModel s) (settingsGradingModel s))
 
 -- | Grade the current answer asynchronously: fork a thread that calls Ollama
 -- and delivers the verdict as a GradedDone event. The drill never blocks.
 gradeAnswerAsync :: BChan AppEvent -> DrillState -> EventM Name AppState ()
 gradeAnswerAsync chan drill = do
     s <- get
-    let cfg = gradingConfig (asSettings s)
+    let cfg = gradingProvider (asSettings s)
         idx = dsCurrentIndex drill
     modify $ \st -> st { asMessage = Just "Grading..." }
     if idx < length (dsExercises drill)
@@ -918,11 +918,11 @@ startLLMLesson chan task = do
         chat      = initialLLMChatState task persona
         brief     = studentBrief s
         sysPrompt = agentSystemPrompt persona task (settingsLanguage settings) level brief
-        cfg       = ollamaFromSettings settings
+        cfg       = providerFromSettings settings
     put s { asScreen = LLMChatScreen, asLLMChat = Just chat, asMessage = Nothing }
     liftIO $ void $ forkIO $ do
         let openingMsg = OllamaMessage { role = "user", content = "[Begin lesson]" }
-        result <- streamOllama cfg sysPrompt [openingMsg] (\tok -> writeBChan chan (LLMToken tok))
+        result <- cpStream cfg sysPrompt [openingMsg] (\tok -> writeBChan chan (LLMToken tok))
         case result of
             Left err   -> writeBChan chan (LLMStreamError err)
             Right full -> writeBChan chan (LLMStreamDone full)
@@ -956,7 +956,7 @@ handleLLMChatEvent chan (AppEvent (LLMResponse result)) = do
                     }
                 vScrollToEnd (viewportScroll ChatHistoryViewport)
                 let settings = asSettings s
-                    cfg      = ollamaFromSettings settings
+                    cfg      = providerFromSettings settings
                     lang     = settingsLanguage settings
                     oMsgs    = map (\m -> OllamaMessage (llmRole m) (llmContent m)) newMsgs
                 liftIO $ void $ forkIO $ do
@@ -994,7 +994,7 @@ handleLLMChatEvent chan (AppEvent (LLMStreamDone fullText)) = do
                 , asSettings = newSettings
                 }
             vScrollToEnd (viewportScroll ChatHistoryViewport)
-            let cfg   = ollamaFromSettings (asSettings s)
+            let cfg   = providerFromSettings (asSettings s)
                 lang  = settingsLanguage (asSettings s)
                 oMsgs = map (\m -> OllamaMessage (llmRole m) (llmContent m)) newMsgs
             liftIO $ void $ forkIO $ do
@@ -1025,7 +1025,7 @@ handleChatNormal chan (VtyEvent (V.EvKey V.KEsc [])) = do
     case asLLMChat s of
         Just chat | not (null (llmMessages chat)) -> do
             let settings = asSettings s
-                cfg      = ollamaFromSettings settings
+                cfg      = providerFromSettings settings
                 lang     = settingsLanguage settings
                 oMsgs    = map (\m -> OllamaMessage (llmRole m) (llmContent m))
                                (llmMessages chat)
@@ -1108,7 +1108,7 @@ sendChatMessage chan = do
                         brief     = studentBrief s
                         sysPrompt = agentSystemPrompt (llmPersona chat) (llmTask chat)
                                         (settingsLanguage settings) level brief
-                        cfg       = ollamaFromSettings settings
+                        cfg       = providerFromSettings settings
                         oMsgs     = map (\m -> OllamaMessage (llmRole m) (llmContent m)) newMsgs
                     modify $ \st -> st
                         { asLLMChat = Just chat
@@ -1120,7 +1120,7 @@ sendChatMessage chan = do
                             }
                         }
                     liftIO $ void $ forkIO $ do
-                        res <- streamOllama cfg sysPrompt oMsgs (\tok -> writeBChan chan (LLMToken tok))
+                        res <- cpStream cfg sysPrompt oMsgs (\tok -> writeBChan chan (LLMToken tok))
                         case res of
                             Left err   -> writeBChan chan (LLMStreamError err)
                             Right full -> writeBChan chan (LLMStreamDone full)
@@ -1860,9 +1860,9 @@ generateStory chan = do
         knownWords = if null learned then take 20 (map korean (asVocabCards s)) else learned
         brief     = studentBrief s
         sysPrompt = generateStoryPrompt persona (settingsLanguage settings) level knownWords brief
-        cfg       = ollamaFromSettings settings
+        cfg       = providerFromSettings settings
     liftIO $ void $ forkIO $ do
-        result <- streamOllama cfg sysPrompt
+        result <- cpStream cfg sysPrompt
             [OllamaMessage { role = "user", content = "[Begin story]" }]
             (\tok -> writeBChan chan (LLMToken tok))
         case result of

@@ -36,7 +36,7 @@ import Output.Domain.ExerciseContract
     )
 import Output.Domain.StudentProfile (StudentProfile(..), SessionNote(..))
 import Output.Domain.Types (VocabularyCard(..))
-import Output.LLM.Client (OllamaConfig, OllamaMessage(..), callOllamaJson)
+import Output.LLM.Provider (ChatProvider, chatJsonModelCall)
 import Output.Dict.Cache (lookupCached)
 
 -- * Request assembly
@@ -148,20 +148,16 @@ verifyExercises verify exs = do
 -- | Generate + verify a batch for real: Ollama in JSON mode, KRDICT
 -- verification (cache-first) against the supplied API key.
 generateExercisesWith
-    :: OllamaConfig
+    :: ChatProvider
     -> Text              -- ^ KRDICT API key
     -> GenerationRequest
     -> IO (Either GenerationError GeneratedBatch)
-generateExercisesWith cfg apiKey req = do
-    parsed <- parseWithRetry (ollamaModelCall cfg) req
+generateExercisesWith cp apiKey req = do
+    parsed <- parseWithRetry (chatJsonModelCall cp) req
     case parsed of
         Left e        -> pure (Left e)
         Right exs     -> Right <$> verifyExercises (krdictVerify apiKey) exs
   where
-    ollamaModelCall :: OllamaConfig -> ModelCall
-    ollamaModelCall ocfg sys user =
-        callOllamaJson ocfg sys [OllamaMessage { role = "user", content = user }]
-
     krdictVerify :: Text -> Text -> IO Bool
     krdictVerify key word = do
         result <- lookupCached key word

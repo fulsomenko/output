@@ -14,7 +14,8 @@ import qualified Data.Text as T
 import Data.Maybe (mapMaybe, listToMaybe)
 import GHC.Generics (Generic)
 
-import Output.LLM.Client (OllamaConfig, OllamaMessage(..), callOllama)
+import Output.LLM.Client (OllamaMessage (..))
+import Output.LLM.Provider (ChatProvider (..))
 import Output.Domain.Settings (Language, showLanguage)
 import Output.Domain.Types (WordClass(..))
 
@@ -74,14 +75,14 @@ extractionSystemPrompt lang = T.unlines
 
 -- | Call the extraction agent on recent conversation turns.
 extractVocabFromConversation
-    :: OllamaConfig
+    :: ChatProvider
     -> Language
     -> [OllamaMessage]
     -> IO (Either Text [ExtractedWord])
-extractVocabFromConversation cfg lang msgs = do
+extractVocabFromConversation cp lang msgs = do
     let sysPrompt  = extractionSystemPrompt lang
         recentMsgs = takeLast 4 msgs
-    result <- callOllama cfg sysPrompt recentMsgs
+    result <- cpChat cp sysPrompt recentMsgs
     pure $ case result of
         Left err   -> Left err
         Right text -> Right (parseExtraction text)

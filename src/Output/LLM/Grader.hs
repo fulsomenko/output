@@ -39,7 +39,7 @@ import qualified Data.Text.Encoding as TEnc
 import GHC.Generics (Generic)
 
 import Output.Algorithm.SRS (Quality, ratingToQuality)
-import Output.LLM.Client (OllamaConfig, OllamaMessage(..), callOllamaJson)
+import Output.LLM.Provider (ChatProvider, chatJsonModelCall)
 
 -- * Verdict contract
 
@@ -152,11 +152,7 @@ verdictToQuality v = ratingToQuality (vdRating v)
 
 -- * Production wiring
 
--- | Grade for real: Ollama in JSON mode.
-gradeWith :: OllamaConfig -> Text -> Text -> Text -> IO (Either GraderError Verdict)
-gradeWith cfg question expected actual =
-    gradeAnswer (ollamaModelCall cfg) (buildGraderRequest question expected actual)
-  where
-    ollamaModelCall :: OllamaConfig -> ModelCall
-    ollamaModelCall ocfg sys user =
-        callOllamaJson ocfg sys [OllamaMessage { role = "user", content = user }]
+-- | Grade for real: the configured provider in JSON mode.
+gradeWith :: ChatProvider -> Text -> Text -> Text -> IO (Either GraderError Verdict)
+gradeWith cp question expected actual =
+    gradeAnswer (chatJsonModelCall cp) (buildGraderRequest question expected actual)

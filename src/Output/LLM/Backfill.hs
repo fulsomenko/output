@@ -28,7 +28,7 @@ import qualified Data.Text as T
 import qualified Data.Text.Encoding as TEnc
 
 import Output.Domain.Types (VocabularyCard(..))
-import Output.LLM.Client (OllamaConfig, OllamaMessage(..), callOllamaJson)
+import Output.LLM.Provider (ChatProvider, chatJsonModelCall)
 
 -- * Hollow-card detection
 
@@ -168,10 +168,6 @@ backfillFold call = mapM backfillOne
 
 -- * Production wiring
 
--- | Backfill example sentences for real: Ollama in JSON mode.
-backfillWith :: OllamaConfig -> [VocabularyCard] -> IO [BackfillOutcome]
-backfillWith cfg = backfillFold (ollamaModelCall cfg)
-  where
-    ollamaModelCall :: OllamaConfig -> ModelCall
-    ollamaModelCall ocfg sys user =
-        callOllamaJson ocfg sys [OllamaMessage { role = "user", content = user }]
+-- | Backfill example sentences for real: the configured provider in JSON mode.
+backfillWith :: ChatProvider -> [VocabularyCard] -> IO [BackfillOutcome]
+backfillWith cp = backfillFold (chatJsonModelCall cp)

@@ -7,19 +7,20 @@ module Output.LLM.Summarizer
 import Data.Text (Text)
 import qualified Data.Text as T
 
-import Output.LLM.Client (OllamaConfig, OllamaMessage(..), callOllama)
+import Output.LLM.Client (OllamaMessage (..))
+import Output.LLM.Provider (ChatProvider (..))
 import Output.Domain.Settings (Language, showLanguage)
 
 -- | Analyze one lesson conversation and return a session note (3-5 sentences).
 -- The note covers THIS session only — it is appended to the student's note log,
 -- never used to rewrite history. This guarantees no past observations are lost.
 summarizeSession
-    :: OllamaConfig
+    :: ChatProvider
     -> Language
     -> [OllamaMessage]    -- Full session conversation
     -> IO (Either Text Text)
-summarizeSession cfg lang msgs =
-    callOllama cfg (summarizationPrompt lang) [userMsg]
+summarizeSession cp lang msgs =
+    cpChat cp (summarizationPrompt lang) [userMsg]
   where
     userMsg = OllamaMessage { role = "user", content = formatConversation msgs }
 
