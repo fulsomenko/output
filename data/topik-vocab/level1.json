@@ -124,7 +124,7 @@
   {
     "vocabId": 8,
     "korean": "날씨",
-    "romanization": "nalSSi",
+    "romanization": "nalssi",
     "english": [
       "Weather"
     ],
@@ -351,7 +351,7 @@
   {
     "vocabId": 21,
     "korean": "김치",
-    "romanization": "kimchi",
+    "romanization": "gimchi",
     "english": [
       "Kimchi"
     ],
@@ -385,7 +385,7 @@
   {
     "vocabId": 24,
     "korean": "계란",
-    "romanization": "gyeoran",
+    "romanization": "gyeran",
     "english": [
       "Egg"
     ],
@@ -396,7 +396,7 @@
   {
     "vocabId": 25,
     "korean": "빵",
-    "romanization": "pyang",
+    "romanization": "ppang",
     "english": [
       "Bread"
     ],
@@ -407,7 +407,7 @@
   {
     "vocabId": 26,
     "korean": "과일",
-    "romanization": "gwaeil",
+    "romanization": "gwail",
     "english": [
       "Fruit"
     ],
@@ -529,7 +529,7 @@
   {
     "vocabId": 37,
     "korean": "맛있다",
-    "romanization": "mashitda",
+    "romanization": "masitda",
     "english": [
       "Delicious",
       "Tasty"
@@ -575,7 +575,7 @@
   {
     "vocabId": 41,
     "korean": "신다",
-    "romanization": "shinda",
+    "romanization": "sinda",
     "english": [
       "Sour"
     ],
@@ -608,7 +608,7 @@
   {
     "vocabId": 44,
     "korean": "가게",
-    "romanization": "gagye",
+    "romanization": "gage",
     "english": [
       "Shop",
       "Store"
@@ -620,7 +620,7 @@
   {
     "vocabId": 45,
     "korean": "시장",
-    "romanization": "siyang",
+    "romanization": "sijang",
     "english": [
       "Market"
     ],
@@ -653,7 +653,7 @@
   {
     "vocabId": 48,
     "korean": "어제",
-    "romanization": "eojje",
+    "romanization": "eoje",
     "english": [
       "Yesterday"
     ],
@@ -686,7 +686,7 @@
   {
     "vocabId": 51,
     "korean": "점심",
-    "romanization": "japseum",
+    "romanization": "jeomsim",
     "english": [
       "Lunch"
     ],
@@ -697,7 +697,7 @@
   {
     "vocabId": 52,
     "korean": "저녁",
-    "romanization": "yeongjeom",
+    "romanization": "jeonyeok",
     "english": [
       "Evening",
       "Dinner"

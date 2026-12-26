@@ -24,7 +24,7 @@
   {
     "vocabId": 502,
     "korean": "매운맛",
-    "romanization": "meunmath",
+    "romanization": "maeunmat",
     "english": [
       "Spicy flavor"
     ],
@@ -35,7 +35,7 @@
   {
     "vocabId": 503,
     "korean": "매운",
-    "romanization": "meun",
+    "romanization": "maeun",
     "english": [
       "Spicy"
     ],
@@ -46,7 +46,7 @@
   {
     "vocabId": 504,
     "korean": "식탁",
-    "romanization": "shiktak",
+    "romanization": "siktak",
     "english": [
       "Dining table"
     ],
@@ -69,7 +69,7 @@
   {
     "vocabId": 506,
     "korean": "테이블",
-    "romanization": "teibeol",
+    "romanization": "teibeul",
     "english": [
       "Table"
     ],
@@ -91,7 +91,7 @@
   {
     "vocabId": 508,
     "korean": "세트",
-    "romanization": "seto",
+    "romanization": "seteu",
     "english": [
       "Set meal"
     ],
@@ -158,7 +158,7 @@
   {
     "vocabId": 514,
     "korean": "식기",
-    "romanization": "shikgi",
+    "romanization": "sikgi",
     "english": [
       "Tableware"
     ],
@@ -169,7 +169,7 @@
   {
     "vocabId": 515,
     "korean": "젓가락",
-    "romanization": "jeolkak",
+    "romanization": "jeotgarak",
     "english": [
       "Chopsticks"
     ],
@@ -180,7 +180,7 @@
   {
     "vocabId": 516,
     "korean": "숟가락",
-    "romanization": "sullagag",
+    "romanization": "sutgarak",
     "english": [
       "Spoon"
     ],
@@ -191,7 +191,7 @@
   {
     "vocabId": 517,
     "korean": "포크",
-    "romanization": "pogu",
+    "romanization": "pokeu",
     "english": [
       "Fork"
     ],
@@ -202,7 +202,7 @@
   {
     "vocabId": 518,
     "korean": "나이프",
-    "romanization": "naiveu",
+    "romanization": "naipeu",
     "english": [
       "Knife"
     ],
@@ -213,7 +213,7 @@
   {
     "vocabId": 519,
     "korean": "접시",
-    "romanization": "shipshi",
+    "romanization": "jeopsi",
     "english": [
       "Plate"
     ],
@@ -224,7 +224,7 @@
   {
     "vocabId": 520,
     "korean": "그릇",
-    "romanization": "gureut",
+    "romanization": "geureut",
     "english": [
       "Bowl",
       "Dish"
@@ -236,7 +236,7 @@
   {
     "vocabId": 521,
     "korean": "냄비",
-    "romanization": "nambi",
+    "romanization": "naembi",
     "english": [
       "Pot"
     ],
@@ -247,7 +247,7 @@
   {
     "vocabId": 522,
     "korean": "프라이팬",
-    "romanization": "praipeon",
+    "romanization": "peuraipaen",
     "english": [
       "Frying pan"
     ],
@@ -258,7 +258,7 @@
   {
     "vocabId": 523,
     "korean": "스푼",
-    "romanization": "seun",
+    "romanization": "seupun",
     "english": [
       "Spoon"
     ],
@@ -280,7 +280,7 @@
   {
     "vocabId": 525,
     "korean": "컵",
-    "romanization": "geup",
+    "romanization": "keop",
     "english": [
       "Cup"
     ],
@@ -303,7 +303,7 @@
   {
     "vocabId": 527,
     "korean": "카페",
-    "romanization": "kafe",
+    "romanization": "kape",
     "english": [
       "Cafe"
     ],
@@ -314,7 +314,7 @@
   {
     "vocabId": 528,
     "korean": "패스트리",
-    "romanization": "paesseuteuri",
+    "romanization": "paeseuteuri",
     "english": [
       "Pastry"
     ],
@@ -325,7 +325,7 @@
   {
     "vocabId": 529,
     "korean": "브런치",
-    "romanization": "beoncheu",
+    "romanization": "beureonchi",
     "english": [
       "Brunch"
     ],
@@ -347,7 +347,7 @@
   {
     "vocabId": 531,
     "korean": "길거리음식",
-    "romanization": "gilgeoreui-eumsik",
+    "romanization": "gilgeorieumsik",
     "english": [
       "Street food"
     ],

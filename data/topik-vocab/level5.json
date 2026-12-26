@@ -13,7 +13,7 @@
   {
     "vocabId": 401,
     "korean": "칼로리",
-    "romanization": "kalori",
+    "romanization": "kalrori",
     "english": [
       "Calories"
     ],
@@ -24,7 +24,7 @@
   {
     "vocabId": 402,
     "korean": "단백질",
-    "romanization": "danbaekchil",
+    "romanization": "danbaekjil",
     "english": [
       "Protein"
     ],
@@ -57,7 +57,7 @@
   {
     "vocabId": 405,
     "korean": "식이섬유",
-    "romanization": "shikisomeu",
+    "romanization": "sigiseomyu",
     "english": [
       "Dietary fiber"
     ],
@@ -79,7 +79,7 @@
   {
     "vocabId": 407,
     "korean": "미네랄",
-    "romanization": "mineoreol",
+    "romanization": "mineral",
     "english": [
       "Minerals"
     ],
@@ -112,7 +112,7 @@
   {
     "vocabId": 410,
     "korean": "저염",
-    "romanization": "jerom",
+    "romanization": "jeoyeom",
     "english": [
       "Low-salt"
     ],
@@ -135,7 +135,7 @@
   {
     "vocabId": 412,
     "korean": "건강",
-    "romanization": "geongnyang",
+    "romanization": "geongang",
     "english": [
       "Health"
     ],
@@ -146,7 +146,7 @@
   {
     "vocabId": 413,
     "korean": "면역",
-    "romanization": "munnyeok",
+    "romanization": "myeonyeok",
     "english": [
       "Immunity"
     ],
@@ -157,7 +157,7 @@
   {
     "vocabId": 414,
     "korean": "알레르기",
-    "romanization": "alleogeugi",
+    "romanization": "alrereugi",
     "english": [
       "Allergy"
     ],
@@ -212,7 +212,7 @@
   {
     "vocabId": 419,
     "korean": "폐",
-    "romanization": "pe",
+    "romanization": "pye",
     "english": [
       "Lungs"
     ],
@@ -234,7 +234,7 @@
   {
     "vocabId": 421,
     "korean": "뼈",
-    "romanization": "pyo",
+    "romanization": "ppyeo",
     "english": [
       "Bone"
     ],
@@ -245,7 +245,7 @@
   {
     "vocabId": 422,
     "korean": "근육",
-    "romanization": "geungnyeok",
+    "romanization": "geunyuk",
     "english": [
       "Muscle"
     ],
@@ -256,7 +256,7 @@
   {
     "vocabId": 423,
     "korean": "혈관",
-    "romanization": "hyeul-gwan",
+    "romanization": "hyeolgwan",
     "english": [
       "Blood vessels"
     ],
@@ -267,7 +267,7 @@
   {
     "vocabId": 424,
     "korean": "호흡",
-    "romanization": "hobub",
+    "romanization": "hoheup",
     "english": [
       "Breath",
       "Respiration"
@@ -291,7 +291,7 @@
   {
     "vocabId": 426,
     "korean": "체중",
-    "romanization": "che-jung",
+    "romanization": "chejung",
     "english": [
       "Body weight"
     ],
@@ -302,7 +302,7 @@
   {
     "vocabId": 427,
     "korean": "영양",
-    "romanization": "yeong-yang",
+    "romanization": "yeongyang",
     "english": [
       "Nutrition"
     ],

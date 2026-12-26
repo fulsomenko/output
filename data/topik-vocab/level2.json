@@ -2,7 +2,7 @@
   {
     "vocabId": 100,
     "korean": "주스",
-    "romanization": "ju-seu",
+    "romanization": "juseu",
     "english": [
       "Juice"
     ],
@@ -24,7 +24,7 @@
   {
     "vocabId": 102,
     "korean": "탄산음료",
-    "romanization": "tansan-eumryo",
+    "romanization": "tansaneumryo",
     "english": [
       "Soda",
       "Soft drink"
@@ -36,7 +36,7 @@
   {
     "vocabId": 103,
     "korean": "맥주",
-    "romanization": "mak-ju",
+    "romanization": "maekju",
     "english": [
       "Beer"
     ],
@@ -47,7 +47,7 @@
   {
     "vocabId": 104,
     "korean": "소주",
-    "romanization": "so-ju",
+    "romanization": "soju",
     "english": [
       "Soju",
       "Korean distilled liquor"
@@ -59,7 +59,7 @@
   {
     "vocabId": 105,
     "korean": "와인",
-    "romanization": "win",
+    "romanization": "wain",
     "english": [
       "Wine"
     ],
@@ -70,7 +70,7 @@
   {
     "vocabId": 106,
     "korean": "사이다",
-    "romanization": "saideu",
+    "romanization": "saida",
     "english": [
       "Cider (sweet soda)"
     ],
@@ -93,7 +93,7 @@
   {
     "vocabId": 108,
     "korean": "초콜릿",
-    "romanization": "chokollit",
+    "romanization": "chokolrit",
     "english": [
       "Chocolate"
     ],
@@ -115,7 +115,7 @@
   {
     "vocabId": 110,
     "korean": "케이크",
-    "romanization": "ke-i-keu",
+    "romanization": "keikeu",
     "english": [
       "Cake"
     ],
@@ -126,7 +126,7 @@
   {
     "vocabId": 111,
     "korean": "쿠키",
-    "romanization": "ku-ki",
+    "romanization": "kuki",
     "english": [
       "Cookie"
     ],
@@ -137,7 +137,7 @@
   {
     "vocabId": 112,
     "korean": "도너츠",
-    "romanization": "donaetsu",
+    "romanization": "doneocheu",
     "english": [
       "Donut"
     ],
@@ -193,7 +193,7 @@
   {
     "vocabId": 117,
     "korean": "고기",
-    "romanization": "godi",
+    "romanization": "gogi",
     "english": [
       "Meat"
     ],
@@ -204,7 +204,7 @@
   {
     "vocabId": 118,
     "korean": "닭고기",
-    "romanization": "dakgodi",
+    "romanization": "dakgogi",
     "english": [
       "Chicken meat"
     ],
@@ -215,7 +215,7 @@
   {
     "vocabId": 119,
     "korean": "돼지고기",
-    "romanization": "dwaejigodi",
+    "romanization": "dwaejigogi",
     "english": [
       "Pork"
     ],
@@ -226,7 +226,7 @@
   {
     "vocabId": 120,
     "korean": "소고기",
-    "romanization": "sogodi",
+    "romanization": "sogogi",
     "english": [
       "Beef"
     ],
@@ -237,7 +237,7 @@
   {
     "vocabId": 121,
     "korean": "양고기",
-    "romanization": "yanggodi",
+    "romanization": "yanggogi",
     "english": [
       "Lamb"
     ],
@@ -292,7 +292,7 @@
   {
     "vocabId": 126,
     "korean": "조개",
-    "romanization": "jokgae",
+    "romanization": "jogae",
     "english": [
       "Shells",
       "Clams"

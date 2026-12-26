@@ -36,7 +36,7 @@
   {
     "vocabId": 203,
     "korean": "시금치",
-    "romanization": "simgich",
+    "romanization": "sigeumchi",
     "english": [
       "Spinach"
     ],
@@ -47,7 +47,7 @@
   {
     "vocabId": 204,
     "korean": "호박",
-    "romanization": "hubak",
+    "romanization": "hobak",
     "english": [
       "Pumpkin",
       "Zucchini"
@@ -103,7 +103,7 @@
   {
     "vocabId": 209,
     "korean": "오렌지",
-    "romanization": "oreonji",
+    "romanization": "orenji",
     "english": [
       "Orange"
     ],
@@ -114,7 +114,7 @@
   {
     "vocabId": 210,
     "korean": "사과",
-    "romanization": "saga",
+    "romanization": "sagwa",
     "english": [
       "Apple"
     ],
@@ -147,7 +147,7 @@
   {
     "vocabId": 213,
     "korean": "포도",
-    "romanization": "popo",
+    "romanization": "podo",
     "english": [
       "Grapes"
     ],
@@ -158,7 +158,7 @@
   {
     "vocabId": 214,
     "korean": "복숭아",
-    "romanization": "bokstangha",
+    "romanization": "boksunga",
     "english": [
       "Peach"
     ],
@@ -169,7 +169,7 @@
   {
     "vocabId": 215,
     "korean": "망고",
-    "romanization": "mango",
+    "romanization": "manggo",
     "english": [
       "Mango"
     ],
@@ -180,7 +180,7 @@
   {
     "vocabId": 216,
     "korean": "대추",
-    "romanization": "dachu",
+    "romanization": "daechu",
     "english": [
       "Jujube",
       "Date"
@@ -192,7 +192,7 @@
   {
     "vocabId": 217,
     "korean": "배",
-    "romanization": "baeg",
+    "romanization": "bae",
     "english": [
       "Pear"
     ],
@@ -214,7 +214,7 @@
   {
     "vocabId": 219,
     "korean": "꿀",
-    "romanization": "mul",
+    "romanization": "kkul",
     "english": [
       "Honey"
     ],

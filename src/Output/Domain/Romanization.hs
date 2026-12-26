@@ -16,6 +16,8 @@
 module Output.Domain.Romanization
     ( romanizeSyllable
     , romanizeWord
+    , regenerateRomanization
+    , replaceRomanizationValues
     ) where
 
 import Data.Char (ord)
@@ -23,6 +25,8 @@ import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Map.Strict as M
+
+import Output.Domain.Types (VocabularyCard(..))
 
 -- | Romanize a single composed Hangul syllable (U+AC00..U+D7A3) in isolation.
 -- The final consonant (batchim) neutralizes to its word-final value. Non-Hangul
@@ -203,3 +207,35 @@ romanizeDecomposed = go Nothing
     finalOut fin
         | fin == ' ' = ""
         | otherwise  = lookupOr "" finalRR fin
+
+-- | Replace a card's romanization with the correct Revised Romanization of its
+-- Korean headword. Used to regenerate the seed vocabulary, whose romanization
+-- fields are ~45% wrong (the seed data predates correct RR).
+regenerateRomanization :: VocabularyCard -> VocabularyCard
+regenerateRomanization card = card { romanization = romanizeWord (korean card) }
+
+-- | Rewrite the romanization field of every vocab card in a pretty-printed
+-- JSON array, positionally: the i-th card's value is replaced with the i-th
+-- input. Every other byte is preserved, so the curated seed formatting
+-- survives. Returns the rewritten document and how many values actually
+-- changed. Used by the seed-regeneration migration.
+replaceRomanizationValues :: [Text] -> Text -> (Text, Int)
+replaceRomanizationValues newRoms raw =
+    let (outLines, n) = go newRoms (T.lines raw)
+    in (T.unlines outLines, n)
+  where
+    romKey = "\"romanization\": \""
+    go [] ls = (ls, 0)
+    go _ [] = ([], 0)
+    go (r:rs) (l:ls)
+        | romKey `T.isInfixOf` l =
+            let newLine   = setValue l r
+                (rest, n) = go rs ls
+            in (newLine : rest, if newLine /= l then n + 1 else n)
+        | otherwise =
+            let (rest, n) = go (r:rs) ls
+            in (l : rest, n)
+    setValue line newR =
+        let (before, after) = T.breakOn romKey line
+            (_, suffix) = T.break (== '"') (T.drop (T.length romKey) after)
+        in before <> romKey <> newR <> suffix

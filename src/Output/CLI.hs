@@ -8,15 +8,18 @@ import System.Environment (getArgs, lookupEnv)
 import Data.Maybe (isJust, listToMaybe)
 import Data.Time (getCurrentTime, utcToLocalTime, utc)
 import qualified Data.Map as Map
-import qualified Data.Aeson (encode)
+import qualified Data.Aeson (encode, eitherDecode)
 import qualified Data.ByteString.Lazy as BL
-import System.Directory (createDirectoryIfMissing, renameFile)
+import System.Directory (createDirectoryIfMissing, renameFile, doesFileExist)
+import System.FilePath ((</>))
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
+import qualified Data.Text.Encoding as TEnc
 import System.IO (hFlush, stdout)
 
 import Output.Domain.Types
+import Output.Domain.Romanization (regenerateRomanization, replaceRomanizationValues)
 import Output.Domain.Exercise
 import Output.Dict.Cache (lookupCached)
 import Output.Dict.Krdict
@@ -57,6 +60,7 @@ runCLI = do
             Nothing -> putStrLn $ "Invalid level: " ++ levelStr ++ ". Use 1-6."
         ["lookup", wordStr] -> lookupWord wordStr
         ["enrich-words"] -> enrichWords
+        ["regenerate-romanizations"] -> regenerateRomanizationsCmd
         ["api"] -> runApi defaultApiEnv defaultApiPort
         ["api", portStr] -> case reads portStr :: [(Int, String)] of
             [(port, "")] | port > 0 && port < 65536 -> runApi defaultApiEnv port
@@ -332,3 +336,35 @@ krdictErrorText (KrdictHttpError t)   = t
 krdictErrorText (KrdictApiError t)    = t
 krdictErrorText (KrdictParseError t)  = t
 krdictErrorText (KrdictConfigError t) = t
+
+-- | Regenerate the romanization of every seed vocabulary card using correct
+-- Revised Romanization. Rewrites data/topik-vocab/level*.json in place,
+-- replacing ONLY each card's "romanization" value and preserving the curated
+-- pretty-printed format and every other byte (the seed data predates correct
+-- RR and is ~45% wrong). Reports how many cards changed.
+regenerateRomanizationsCmd :: IO ()
+regenerateRomanizationsCmd = do
+    results <- mapM processLevel [One .. Six]
+    let totalCards   = sum (map fst results)
+        totalChanged = sum (map snd results)
+    TIO.putStrLn $ "Regenerated romanization for " <> T.pack (show totalCards)
+        <> " seed card(s): " <> T.pack (show totalChanged) <> " changed, "
+        <> T.pack (show (totalCards - totalChanged)) <> " already correct."
+  where
+    processLevel level = do
+        let filePath = "data/topik-vocab" </> ("level" <> show (fromEnum level + 1) <> ".json")
+        exists <- doesFileExist filePath
+        if not exists
+            then pure (0, 0)
+            else do
+                raw <- TIO.readFile filePath
+                case Data.Aeson.eitherDecode (BL.fromStrict (TEnc.encodeUtf8 raw)) :: Either String [VocabularyCard] of
+                    Left err -> do
+                        TIO.putStrLn $ "  WARNING: could not decode " <> T.pack filePath
+                            <> ": " <> T.pack err
+                        pure (0, 0)
+                    Right cards -> do
+                        let (outText, changed) = replaceRomanizationValues
+                                (map (romanization . regenerateRomanization) cards) raw
+                        TIO.writeFile filePath outText
+                        pure (length cards, changed)

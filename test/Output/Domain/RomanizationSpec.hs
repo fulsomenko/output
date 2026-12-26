@@ -4,7 +4,26 @@ module Output.Domain.RomanizationSpec (spec) where
 import Test.Hspec (Spec, describe, it, shouldBe)
 import Data.Text (Text)
 
-import Output.Domain.Romanization (romanizeSyllable, romanizeWord)
+import qualified Data.Text as T
+import Output.Domain.Romanization (romanizeSyllable, romanizeWord, regenerateRomanization, replaceRomanizationValues)
+import Output.Domain.Types (VocabularyCard(..), VocabularyId(..), WordClass(..), TOPIK_Level(..))
+
+-- | Minimal card for testing 'regenerateRomanization': only the headword and
+-- its (possibly wrong) romanization matter.
+mkCard :: Text -> Text -> VocabularyCard
+mkCard k r = VocabularyCard
+    { vocabId = VocabularyId 1
+    , wordClass = Noun
+    , korean = k
+    , romanization = r
+    , english = []
+    , topicLevel = One
+    , exampleSentences = []
+    , exampleTranslations = []
+    , vcKoreanDefinition = Nothing
+    , vcWordGrade = Nothing
+    , vcPronunciation = Nothing
+    }
 
 spec :: Spec
 spec = describe "Romanization" $ do
@@ -70,3 +89,32 @@ spec = describe "Romanization" $ do
     it "non-Hangul passes through" $ romanizeWord "abc" `shouldBe` "abc"
     it "single syllable equals romanizeSyllable" $
       romanizeWord "한" `shouldBe` romanizeSyllable "한"
+
+  describe "regenerateRomanization" $ do
+    it "fixes a wrong seed romanization (고기: godi -> gogi)" $
+      romanization (regenerateRomanization (mkCard "고기" "godi")) `shouldBe` ("gogi" :: Text)
+    it "leaves a correct romanization unchanged (물: mul -> mul)" $
+      romanization (regenerateRomanization (mkCard "물" "mul")) `shouldBe` ("mul" :: Text)
+    it "fixes a compound-final word (닭고기: dakgodi -> dakgogi)" $
+      romanization (regenerateRomanization (mkCard "닭고기" "dakgodi")) `shouldBe` ("dakgogi" :: Text)
+
+  describe "replaceRomanizationValues" $ do
+    it "replaces the romanization value and counts the change" $ do
+        let doc = T.unlines [ "[", "  {", "    \"romanization\": \"godi\"", "  }", "]" ]
+            (out, n) = replaceRomanizationValues ["gogi"] doc
+        n `shouldBe` (1 :: Int)
+        out `shouldBe` T.unlines [ "[", "  {", "    \"romanization\": \"gogi\"", "  }", "]" ]
+
+    it "reports 0 changes when the value already matches" $ do
+        let doc = T.unlines [ "[", "  {", "    \"romanization\": \"gogi\"", "  }", "]" ]
+            (out, n) = replaceRomanizationValues ["gogi"] doc
+        n `shouldBe` (0 :: Int)
+        out `shouldBe` doc
+
+    it "preserves non-romanization lines and replaces positionally" $ do
+        let doc = T.unlines
+                [ "[", "    \"korean\": \"mul\",", "    \"romanization\": \"mul\"", "]" ]
+            (out, n) = replaceRomanizationValues ["mul2"] doc
+        n `shouldBe` (1 :: Int)
+        out `shouldBe` T.unlines
+                [ "[", "    \"korean\": \"mul\",", "    \"romanization\": \"mul2\"", "]" ]

@@ -37,7 +37,7 @@
   {
     "vocabId": 303,
     "korean": "굽다",
-    "romanization": "gutda",
+    "romanization": "gupda",
     "english": [
       "To grill"
     ],
@@ -48,7 +48,7 @@
   {
     "vocabId": 304,
     "korean": "찌다",
-    "romanization": "jida",
+    "romanization": "jjida",
     "english": [
       "To steam"
     ],
@@ -59,7 +59,7 @@
   {
     "vocabId": 305,
     "korean": "삶다",
-    "romanization": "samda",
+    "romanization": "salda",
     "english": [
       "To boil"
     ],
@@ -70,7 +70,7 @@
   {
     "vocabId": 306,
     "korean": "튀기다",
-    "romanization": "twikida",
+    "romanization": "twigida",
     "english": [
       "To deep-fry"
     ],
@@ -170,7 +170,7 @@
   {
     "vocabId": 315,
     "korean": "냉면",
-    "romanization": "nyeongmyeon",
+    "romanization": "naengmyeon",
     "english": [
       "Cold noodles"
     ],
@@ -192,7 +192,7 @@
   {
     "vocabId": 317,
     "korean": "돈까스",
-    "romanization": "donggas",
+    "romanization": "donkkaseu",
     "english": [
       "Korean fried cutlet"
     ],
@@ -214,7 +214,7 @@
   {
     "vocabId": 319,
     "korean": "김치찌개",
-    "romanization": "kimchijigae",
+    "romanization": "gimchijjigae",
     "english": [
       "Kimchi stew"
     ],
@@ -225,7 +225,7 @@
   {
     "vocabId": 320,
     "korean": "떡국",
-    "romanization": "ttukguk",
+    "romanization": "tteokguk",
     "english": [
       "Rice cake soup"
     ],
@@ -236,7 +236,7 @@
   {
     "vocabId": 321,
     "korean": "부대찌개",
-    "romanization": "budaejigae",
+    "romanization": "budaejjigae",
     "english": [
       "Army stew"
     ],
@@ -247,7 +247,7 @@
   {
     "vocabId": 322,
     "korean": "파전",
-    "romanization": "pajjeon",
+    "romanization": "pajeon",
     "english": [
       "Scallion pancake"
     ],
@@ -258,7 +258,7 @@
   {
     "vocabId": 323,
     "korean": "치즈",
-    "romanization": "chiju",
+    "romanization": "chijeu",
     "english": [
       "Cheese"
     ],
@@ -280,7 +280,7 @@
   {
     "vocabId": 325,
     "korean": "마요네즈",
-    "romanization": "mayoneje",
+    "romanization": "mayonejeu",
     "english": [
       "Mayonnaise"
     ],
