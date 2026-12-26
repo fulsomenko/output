@@ -54,6 +54,9 @@ cabal.sandbox.config
 # User data (local development only - never commit)
 data/user-data/
 data/user-data/*
+
+# External dataset (fetch manually; do not redistribute)
+/results.tsv
 !data/topik-vocab/
 !data/typing-vocab/
 

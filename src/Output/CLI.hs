@@ -5,7 +5,9 @@ module Output.CLI
     ) where
 
 import System.Environment (getArgs, lookupEnv)
-import Data.Maybe (isJust, listToMaybe)
+import Data.Maybe (isJust, listToMaybe, mapMaybe)
+import qualified Data.Set as Set
+import qualified Data.Text.Lazy as TL
 import Data.Time (getCurrentTime, utcToLocalTime, utc)
 import qualified Data.Map as Map
 import qualified Data.Aeson (encode, eitherDecode)
@@ -43,6 +45,8 @@ import Output.Repository.EnrichWords
     )
 import Output.Repository.Class
 import Output.API.Server (runApi, defaultApiEnv, defaultApiPort)
+import Output.Domain.VocabImport
+    ( parseImportRow, curateImportRows, spliceCardsIntoArray )
 
 -- | Run the CLI application
 runCLI :: IO ()
@@ -60,6 +64,8 @@ runCLI = do
             Nothing -> putStrLn $ "Invalid level: " ++ levelStr ++ ". Use 1-6."
         ["lookup", wordStr] -> lookupWord wordStr
         ["enrich-words"] -> enrichWords
+        ["import-vocab"] -> importVocab "results.tsv"
+        ["import-vocab", tsvPath] -> importVocab tsvPath
         ["regenerate-romanizations"] -> regenerateRomanizationsCmd
         ["api"] -> runApi defaultApiEnv defaultApiPort
         ["api", portStr] -> case reads portStr :: [(Int, String)] of
@@ -97,6 +103,7 @@ printHelp = putStr $ unlines
     , "  drill <level>     Drill for specific TOPIK level (1-6)"
     , "  lookup <word>     Look up a word in the KRDICT dictionary"
     , "  enrich-words      Backfill hollow learned cards from KRDICT (cache-first)"
+    , "  import-vocab [tsv]  Import a curated NIKL+TOPIK slice (results.tsv) into level 1"
     , "  api [port]        Start the HTTP API server (default port 8091)"
     , "  help              Show this help message"
     , "  version           Show version"
@@ -376,3 +383,35 @@ regenerateRomanizationsCmd = do
                                 (map (romanization . regenerateRomanization) cards) raw
                         TIO.writeFile filePath outText
                         pure (length cards, changed)
+
+-- | Import a curated slice of the combined NIKL+TOPIK wordlist (results.tsv)
+-- into the beginner (level one) vocabulary file. Cards are Korean-only by
+-- design: the source carries no English gloss, so each card ships "hollow" and
+-- is enriched later via KRDICT on acquire (or 'enrich-words'). The existing
+-- curated level-1 file is preserved verbatim — imported cards are spliced in
+-- as pretty JSON rather than re-serialising the seed. Re-running is idempotent:
+-- words already present in the deck are skipped, so a second import is a no-op.
+importVocab :: FilePath -> IO ()
+importVocab tsvPath = do
+    contents <- TIO.readFile tsvPath
+    let rows    = mapMaybe parseImportRow (T.splitOn "\n" contents)
+        curated = curateImportRows rows
+    allCards <- runJsonRepository getAllVocabCards
+    let knownWords = Set.fromList (map korean allCards)
+        freshCards = [ c | (c, _) <- curated, not (Set.member (korean c) knownWords) ]
+    let levelPath = "data/topik-vocab" </> "level1.json"
+    existingText <- do
+        exists <- doesFileExist levelPath
+        if exists
+            then TIO.readFile levelPath
+            else pure "[]"
+    let spliced = spliceCardsIntoArray (TL.fromStrict existingText) freshCards
+    createDirectoryIfMissing True "data/topik-vocab"
+    TIO.writeFile levelPath (TL.toStrict spliced)
+    let skipped = length curated - length freshCards
+    TIO.putStrLn $ "Imported " <> T.pack (show (length freshCards))
+        <> " card(s) into " <> T.pack levelPath
+    if skipped > 0
+        then TIO.putStrLn $ "Skipped " <> T.pack (show skipped)
+            <> " row(s) (already in the deck or not beginner-level)."
+        else pure ()

@@ -44,6 +44,7 @@ import qualified Output.TUI.MenuSpec as Menu
 import qualified Output.TUI.OnboardingSpec as Onboarding
 import qualified Output.TUI.EnginePickerSpec as EnginePicker
 import qualified Output.Domain.RomanizationSpec as Romanization
+import qualified Output.Domain.VocabImportSpec as VocabImport
 
 main :: IO ()
 main = hspec $ do
@@ -90,3 +91,4 @@ main = hspec $ do
     describe "Onboarding" Onboarding.spec
     describe "EnginePicker" EnginePicker.spec
     describe "Romanization" Romanization.spec
+    describe "VocabImport" VocabImport.spec

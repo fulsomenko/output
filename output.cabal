@@ -67,6 +67,7 @@ library
         Output.Domain.DailySession
         Output.Domain.Speech
         Output.Domain.Romanization
+        Output.Domain.VocabImport
         Output.API.Server
         Output.API.Review
         Output.LLM.Persona
@@ -184,3 +185,4 @@ test-suite output-test
         Output.TUI.OnboardingSpec
         Output.TUI.EnginePickerSpec
         Output.Domain.RomanizationSpec
+        Output.Domain.VocabImportSpec
