@@ -19,7 +19,7 @@ import qualified Data.Text.Encoding as TEnc
 import System.IO (hFlush, stdout)
 
 import Output.Domain.Types
-import Output.Domain.Romanization (regenerateRomanization, replaceRomanizationValues)
+import Output.Domain.Romanization (regenerateRomanization, replaceRomanizationValues, needsRomanization, ensureRomanization)
 import Output.Domain.Exercise
 import Output.Dict.Cache (lookupCached)
 import Output.Dict.Krdict
@@ -243,10 +243,18 @@ enrichWords :: IO ()
 enrichWords = do
     mKey <- lookupEnv "KRDICT_API_KEY"
     settings <- loadSettings
-    cards <- loadLearnedWords
-    if null cards
+    loaded <- loadLearnedWords
+    -- Legacy saves predate romanization stamping; fill the gaps from the
+    -- headword deterministically before the KRDICT/LLM enrichment passes.
+    let romBlank = length (filter needsRomanization loaded)
+        cards    = map ensureRomanization loaded
+    if null loaded
         then TIO.putStrLn "No learned words to enrich."
         else do
+            if romBlank > 0
+                then TIO.putStrLn $ "Stamped romanization for " <> T.pack (show romBlank)
+                    <> " card(s)."
+                else pure ()
             let hollowCount = length (filter needsEnrichment cards)
             TIO.putStrLn $ "Checking " <> T.pack (show hollowCount)
                 <> " hollow card(s) against KRDICT ..."

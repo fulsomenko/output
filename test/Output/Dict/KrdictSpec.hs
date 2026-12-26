@@ -180,12 +180,24 @@ spec = do
             korean card `shouldBe` "나무"
             english card `shouldBe` ["tree"]
             topicLevel card `shouldBe` One
-            romanization card `shouldBe` ""
+            romanization card `shouldBe` "namu"
             vcKoreanDefinition card `shouldBe`
                 Just "줄기나 가지가 목질로 된 여러해살이 식물."
             vcWordGrade card `shouldBe` Just "초급"
             -- sample XML carries no <pronunciation> element
             vcPronunciation card `shouldBe` Nothing
+
+        it "stamps the romanization with Revised Romanization of the headword" $ do
+            let w = KrdictWord
+                    { kwTargetCode    = 57
+                    , kwWord          = "고기"
+                    , kwPronunciation = "고기"
+                    , kwWordGrade     = ""
+                    , kwPos           = "명사"
+                    , kwLink          = ""
+                    , kwSenses        = []
+                    }
+            romanization (krdictToCard One w) `shouldBe` ("gogi" :: Text)
 
         it "populates pronunciation when KRDICT supplies one" $ do
             let w = KrdictWord

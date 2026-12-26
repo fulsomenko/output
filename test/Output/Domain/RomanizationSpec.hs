@@ -5,7 +5,7 @@ import Test.Hspec (Spec, describe, it, shouldBe)
 import Data.Text (Text)
 
 import qualified Data.Text as T
-import Output.Domain.Romanization (romanizeSyllable, romanizeWord, regenerateRomanization, replaceRomanizationValues)
+import Output.Domain.Romanization (romanizeSyllable, romanizeWord, regenerateRomanization, replaceRomanizationValues, ensureRomanization)
 import Output.Domain.Types (VocabularyCard(..), VocabularyId(..), WordClass(..), TOPIK_Level(..))
 
 -- | Minimal card for testing 'regenerateRomanization': only the headword and
@@ -97,6 +97,13 @@ spec = describe "Romanization" $ do
       romanization (regenerateRomanization (mkCard "물" "mul")) `shouldBe` ("mul" :: Text)
     it "fixes a compound-final word (닭고기: dakgodi -> dakgogi)" $
       romanization (regenerateRomanization (mkCard "닭고기" "dakgodi")) `shouldBe` ("dakgogi" :: Text)
+
+  describe "ensureRomanization" $ do
+    it "fills an empty romanization from the headword" $
+      romanization (ensureRomanization (mkCard "물" "")) `shouldBe` ("mul" :: Text)
+
+    it "leaves a non-empty romanization untouched, even if wrong" $
+      romanization (ensureRomanization (mkCard "고기" "godi")) `shouldBe` ("godi" :: Text)
 
   describe "replaceRomanizationValues" $ do
     it "replaces the romanization value and counts the change" $ do

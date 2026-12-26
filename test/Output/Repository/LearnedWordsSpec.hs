@@ -78,6 +78,10 @@ spec = do
             vcWordGrade card `shouldBe` Nothing
             vcPronunciation card `shouldBe` Nothing
 
+        it "stamps the romanization with Revised Romanization of the headword" $ do
+            let card = extractedToCard (VocabularyId 100001) One sampleExtracted
+            romanization card `shouldBe` "sagwa"
+
     describe "newExtractedWords (dedup against existing pool)" $ do
         it "filters words already in the pool (by Korean headword)" $
             newExtractedWords [cardForK "사과"] [ewFor "사과", ewFor "바나나"]

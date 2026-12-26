@@ -71,6 +71,7 @@ import Output.Domain.Types
     , WordClass(..)
     , WordDefinition(..)
     )
+import Output.Domain.Romanization (romanizeWord)
 
 -- | One word entry from a KRDICT search result (an <item>).
 data KrdictWord = KrdictWord
@@ -340,7 +341,7 @@ buildCard vid level w =
         { vocabId             = vid
         , wordClass           = krdictWordClass (kwPos w)
         , korean              = kwWord w
-        , romanization        = ""
+        , romanization        = romanizeWord (kwWord w)
         , english             = englishTranslations w
         , topicLevel          = level
         , exampleSentences    = []

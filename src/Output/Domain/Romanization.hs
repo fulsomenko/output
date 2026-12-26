@@ -18,6 +18,8 @@ module Output.Domain.Romanization
     , romanizeWord
     , regenerateRomanization
     , replaceRomanizationValues
+    , needsRomanization
+    , ensureRomanization
     ) where
 
 import Data.Char (ord)
@@ -213,6 +215,19 @@ romanizeDecomposed = go Nothing
 -- fields are ~45% wrong (the seed data predates correct RR).
 regenerateRomanization :: VocabularyCard -> VocabularyCard
 regenerateRomanization card = card { romanization = romanizeWord (korean card) }
+
+-- | Whether a card's romanization is missing (empty or whitespace only).
+needsRomanization :: VocabularyCard -> Bool
+needsRomanization card = T.null (T.strip (romanization card))
+
+-- | Fill a card's romanization when it is missing, deriving it from the
+-- headword. A non-empty value is preserved as-is even if wrong — use
+-- 'regenerateRomanization' to correct those. Used when acquired words and
+-- legacy saves enter the pool without a romanization.
+ensureRomanization :: VocabularyCard -> VocabularyCard
+ensureRomanization card
+    | needsRomanization card = card { romanization = romanizeWord (korean card) }
+    | otherwise              = card
 
 -- | Rewrite the romanization field of every vocab card in a pretty-printed
 -- JSON array, positionally: the i-th card's value is replaced with the i-th

@@ -25,6 +25,7 @@ import Output.Domain.Types
     , VocabularyId(..)
     )
 import Output.Dict.Krdict (KrdictWord, buildCard, enrichCardWith)
+import Output.Domain.Romanization (romanizeWord)
 import Output.Domain.StoryHighlight (withStoryExample)
 import Output.LLM.Extractor (ExtractedWord(..))
 import Output.Repository.Json (loadLearnedWords)
@@ -69,15 +70,16 @@ saveLearnedCardRaw card = do
             BL.writeFile "data/user-data/learned-words.json" (encode updated)
             pure (Just newCard)
 
--- | Pure card construction from an LLM-extracted word. Enrichment fields stay
--- Nothing; 'enrichCardWith' fills them from KRDICT when available. The ID is
+-- | Pure card construction from an LLM-extracted word. Romanization is stamped
+-- from the headword (Revised Romanization); the KRDICT-side enrichment fields
+-- stay Nothing and 'enrichCardWith' fills them when available. The ID is
 -- a placeholder — 'insertLearnedCard' assigns the real one.
 extractedToCard :: VocabularyId -> TOPIK_Level -> ExtractedWord -> VocabularyCard
 extractedToCard vid level ew = VocabularyCard
     { vocabId             = vid
     , wordClass           = ewWordClass ew
     , korean              = ewKorean ew
-    , romanization        = ""
+    , romanization        = romanizeWord (ewKorean ew)
     , english             = [ewTranslation ew]
     , topicLevel          = level
     , exampleSentences    = maybe [] (:[]) (ewExample ew)
