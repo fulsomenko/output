@@ -10,6 +10,7 @@
 -- gracefully handling offline engines.
 module Output.LLM.Engine
     ( Engine(..)
+    , workstationHost
     , defaultEngines
     , defaultEnginesPath
     , loadEngines
@@ -54,11 +55,24 @@ instance ToJSON Engine
 
 -- | Sensible defaults when engines.json is absent or unreadable: the local
 -- Ollama server plus the a-workstation llama.cpp instances.
+-- | Tailscale address of a-workstation. The bare name @a-workstation@ resolves
+-- to a LAN address that is unreachable from off-network machines, whereas the
+-- Tailscale address works both on the home LAN and off-network (mirrors the
+-- @HostName@ in the ssh config). The registry addresses the llama.cpp
+-- instances by this IP so they are reachable wherever the app runs.
+workstationHost :: Text
+workstationHost = "100.64.0.5"
+
+-- | The five mutually-exclusive VRAM-gated inference endpoints on a-workstation
+-- (plus a local Ollama). Only one llama.cpp instance holds the GPU at a time;
+-- the picker's loaded-engine detection finds whichever is currently serving.
 defaultEngines :: [Engine]
 defaultEngines =
-    [ Engine "ollama"       "http://localhost:11434"     Ollama
-    , Engine "llama-server" "http://a-workstation:18080" OpenAI
-    , Engine "ampere"       "http://a-workstation:18082" OpenAI
+    [ Engine "ollama"       ("http://localhost:11434")                    Ollama
+    , Engine "llama-server" ("http://" <> workstationHost <> ":18080")    OpenAI
+    , Engine "ampere"       ("http://" <> workstationHost <> ":18082")    OpenAI
+    , Engine "vendor-iq4nl" ("http://" <> workstationHost <> ":18084")    OpenAI
+    , Engine "vendor-q80"   ("http://" <> workstationHost <> ":18086")    OpenAI
     ]
 
 -- | Where the engine registry is persisted (relative to the repo root).

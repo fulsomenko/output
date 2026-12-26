@@ -57,8 +57,29 @@ spec = do
                         && engineHost e == "http://localhost:11434"
                         && engineKind e == Ollama)
 
-        it "includes at least one OpenAI-compatible engine" $
-            defaultEngines `shouldSatisfy` any (\e -> engineKind e == OpenAI)
+        it "lists all five a-workstation inference endpoints" $
+            map engineName defaultEngines
+                `shouldBe` ["ollama", "llama-server", "ampere", "vendor-iq4nl", "vendor-q80"]
+
+        it "reaches a-workstation by its Tailscale IP (the LAN IP is unreachable)" $
+            map engineHost defaultEngines
+                `shouldMatchList`
+                [ "http://localhost:11434"
+                , "http://100.64.0.5:18080"
+                , "http://100.64.0.5:18082"
+                , "http://100.64.0.5:18084"
+                , "http://100.64.0.5:18086"
+                ]
+
+        it "marks the four llama.cpp instances OpenAI-compatible and ollama as Ollama" $
+            [ (engineName e, engineKind e) | e <- defaultEngines ]
+                `shouldBe`
+                [ ("ollama", Ollama)
+                , ("llama-server", OpenAI)
+                , ("ampere", OpenAI)
+                , ("vendor-iq4nl", OpenAI)
+                , ("vendor-q80", OpenAI)
+                ]
 
     describe "fetchModelsWith" $ do
         it "parses Ollama models when the fetch succeeds" $
