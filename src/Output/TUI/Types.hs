@@ -43,6 +43,16 @@ module Output.TUI.Types
     , moveCursor
     , isSavedWord
     , saveHighlighted
+      -- * Engine Picker
+    , PickerPhase(..)
+    , ModelFetchStatus(..)
+    , PickerState(..)
+    , initialPickerState
+    , moveEngineCursor
+    , beginFetchModels
+    , applyModelFetch
+    , moveModelCursor
+    , pickModel
       -- * Word Definition View
     , WordDefStatus(..)
     , WordDefState(..)
@@ -77,7 +87,7 @@ module Output.TUI.Types
 import Data.Text (Text)
 import Data.Map (Map)
 import qualified Data.Map as Map
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, listToMaybe)
 import Data.Time (UTCTime, LocalTime)
 import Brick (AttrName, attrName)
 import GHC.Generics (Generic)
@@ -103,6 +113,7 @@ import Output.LLM.Agent (AgentTask(..))
 import Output.LLM.Persona (Persona)
 import Output.LLM.Extractor (ExtractedWord)
 import Output.LLM.Grader (Verdict)
+import Output.LLM.Engine (Engine (..))
 import Output.TUI.Menu (MenuCursor (..), initialMenuCursor)
 import Output.Domain.StudentProfile (StudentProfile)
 
@@ -141,6 +152,7 @@ data Screen
     | VocabWordScreen
     | StoryScreen
     | OnboardingScreen
+    | EnginePickerScreen
     deriving (Show, Eq)
 
 -- | Mode of the drill exercise
@@ -446,6 +458,99 @@ saveHighlighted s
     rs = lookupResults s
     n  = length rs
 
+-- | Which pane of the engine/model picker is active.
+data PickerPhase
+    = PickerEngines            -- ^ Browsing the engine registry
+    | PickerFetchingModels     -- ^ Model fetch in flight for the selected engine
+    | PickerModels             -- ^ Browsing the selected engine's models
+    deriving (Show, Eq)
+
+-- | Result of fetching the selected engine's model list.
+data ModelFetchStatus
+    = ModelFetchIdle           -- ^ Nothing fetched yet
+    | ModelFetchLoading        -- ^ Request in flight
+    | ModelFetchOk [Text]      -- ^ Models the engine serves
+    | ModelFetchError Text     -- ^ Engine offline / fetch failed
+    deriving (Show, Eq)
+
+-- | Live state of the engine/model picker: the engine registry, the highlighted
+-- engine, the selected engine, and its model list (loading / ready / offline).
+-- The TUI screen is thin IO over these pure transitions.
+data PickerState = PickerState
+    { pkEngines        :: [Engine]         -- ^ Engine registry
+    , pkPhase          :: PickerPhase
+    , pkEngineCursor   :: Int              -- ^ 0-based highlighted engine
+    , pkSelectedEngine :: Maybe Engine     -- ^ Engine whose models are shown
+    , pkModelStatus    :: ModelFetchStatus
+    , pkModelCursor    :: Int              -- ^ 0-based highlighted model
+    } deriving (Show, Eq)
+
+-- | Fresh picker state: engine registry loaded, nothing selected.
+initialPickerState :: [Engine] -> PickerState
+initialPickerState engines = PickerState
+    { pkEngines        = engines
+    , pkPhase          = PickerEngines
+    , pkEngineCursor   = 0
+    , pkSelectedEngine = Nothing
+    , pkModelStatus    = ModelFetchIdle
+    , pkModelCursor    = 0
+    }
+
+-- | Move the engine highlight by 'delta' (j/down = +1, k/up = -1), clamped to
+-- the registry. A no-op when the registry is empty.
+moveEngineCursor :: Int -> PickerState -> PickerState
+moveEngineCursor delta s
+    | null (pkEngines s) = s
+    | otherwise          = s { pkEngineCursor = clampCursor (length (pkEngines s)) (pkEngineCursor s + delta) }
+
+-- | Enter on an engine: select it and start fetching its models. A no-op when
+-- the registry is empty.
+beginFetchModels :: PickerState -> PickerState
+beginFetchModels s = case elemAt (pkEngineCursor s) (pkEngines s) of
+    Nothing -> s
+    Just e  -> s { pkPhase          = PickerFetchingModels
+                 , pkSelectedEngine = Just e
+                 , pkModelStatus    = ModelFetchLoading
+                 , pkModelCursor    = 0
+                 }
+
+-- | Apply a finished model fetch, switching to the model phase either way
+-- (models on success, an error message when the engine is offline).
+applyModelFetch :: Either Text [Text] -> PickerState -> PickerState
+applyModelFetch (Right ms) s =
+    s { pkModelStatus = ModelFetchOk ms,     pkPhase = PickerModels, pkModelCursor = 0 }
+applyModelFetch (Left err)  s =
+    s { pkModelStatus = ModelFetchError err, pkPhase = PickerModels, pkModelCursor = 0 }
+
+-- | Move the model highlight by 'delta', clamped to the fetched models. A
+-- no-op when no models are loaded.
+moveModelCursor :: Int -> PickerState -> PickerState
+moveModelCursor delta s = case pkModelStatus s of
+    ModelFetchOk ms | not (null ms) ->
+        s { pkModelCursor = clampCursor (length ms) (pkModelCursor s + delta) }
+    _ -> s
+
+-- | The highlighted engine+model when a model is selected — what the caller
+-- persists as the new target. 'Nothing' unless models are loaded.
+pickModel :: PickerState -> Maybe (Engine, Text)
+pickModel s = do
+    e  <- pkSelectedEngine s
+    ms <- case pkModelStatus s of
+            ModelFetchOk ms' | not (null ms') -> Just ms'
+            _                                 -> Nothing
+    m  <- elemAt (pkModelCursor s) ms
+    Just (e, m)
+
+-- | Safe list indexing ('Nothing' when out of range) — avoids partial '!!'.
+elemAt :: Int -> [a] -> Maybe a
+elemAt i xs
+    | i < 0     = Nothing
+    | otherwise = listToMaybe (drop i xs)
+
+-- | Clamp a cursor into [0, n-1].
+clampCursor :: Int -> Int -> Int
+clampCursor n x = max 0 (min (n - 1) x)
+
 -- | Status of the vocabulary word definition view.
 data WordDefStatus
     = WDLoading                 -- Request in flight
@@ -564,6 +669,7 @@ data AppEvent
     | KrdictLookupDone (Either Text [KrdictWord])  -- Async dictionary lookup result
     | SpeakDone (Maybe Text)                       -- TTS finished; Just err = failed
     | GradedDone (Either Text Verdict)             -- LLM grading result; Left err = model failed
+    | ModelFetchDone (Either Text [Text])          -- Async model-list fetch result for the picker
     deriving (Show, Eq)
 
 -- | Main application state
@@ -599,6 +705,7 @@ data AppState = AppState
     , asWordDefs :: Map Text WordDefinition              -- Saved definitions per word
     , asStory :: Maybe StoryState                        -- Active graded-story reading session
     , asDailySession :: Maybe SessionProgress            -- Daily goal + progress (persists)
+    , asPicker       :: Maybe PickerState                -- Active engine/model picker session
     } deriving (Show, Eq)
 
 -- | Initial application state
@@ -635,6 +742,7 @@ initialAppState = AppState
     , asVocabWord      = Nothing
     , asWordDefs       = Map.empty
     , asStory          = Nothing
+    , asPicker         = Nothing
     }
 
 -- | Attribute names for styling

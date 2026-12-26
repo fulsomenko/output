@@ -41,6 +41,7 @@ import qualified Output.Dict.SuggestSpec as Suggest
 import qualified Output.TUI.LookupSpec as Lookup
 import qualified Output.TUI.MenuSpec as Menu
 import qualified Output.TUI.OnboardingSpec as Onboarding
+import qualified Output.TUI.EnginePickerSpec as EnginePicker
 import qualified Output.Domain.RomanizationSpec as Romanization
 
 main :: IO ()
@@ -85,4 +86,5 @@ main = hspec $ do
     describe "Lookup" Lookup.spec
     describe "Menu" Menu.spec
     describe "Onboarding" Onboarding.spec
+    describe "EnginePicker" EnginePicker.spec
     describe "Romanization" Romanization.spec

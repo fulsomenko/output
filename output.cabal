@@ -181,4 +181,5 @@ test-suite output-test
         Output.TUI.LookupSpec
         Output.TUI.MenuSpec
         Output.TUI.OnboardingSpec
+        Output.TUI.EnginePickerSpec
         Output.Domain.RomanizationSpec

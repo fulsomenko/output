@@ -62,6 +62,7 @@ import Output.Domain.TypingExercise (TypingExerciseType(..), TypingPrompt(..), c
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Ranks (milestoneFor, rankFor, rankNameFor)
 import Output.Domain.Settings (AppSettings(..), Language(..))
+import Output.LLM.Engine (Engine (..), fetchModels, loadEngines)
 import Output.Repository.Json
     ( runJsonRepository, saveSettings
     , appendSessionNote, saveWordDefinition
@@ -133,6 +134,7 @@ handleEvent chan ev = do
         VocabWordScreen         -> handleWordDefEvent chan ev
         StoryScreen             -> handleStoryEvent chan ev
         OnboardingScreen        -> handleOnboardingEvent ev
+        EnginePickerScreen      -> handleEnginePickerEvent chan ev
 
 -- | Append an incoming session note to the student profile (disk + in-memory).
 -- The note log is append-only so no past observations are ever lost.
@@ -240,6 +242,83 @@ handleOnboardingEvent (VtyEvent (V.EvKey V.KEnter [])) = startTodaySession
 handleOnboardingEvent (VtyEvent (V.EvKey V.KEsc [])) =
     modify $ \s -> s { asScreen = MainMenuScreen }
 handleOnboardingEvent _ = pure ()
+
+-- | Open the engine/model picker with the registry loaded from disk.
+openEnginePicker :: EventM Name AppState ()
+openEnginePicker = do
+    engines <- liftIO loadEngines
+    modify $ \st -> st
+        { asScreen  = EnginePickerScreen
+        , asPicker  = Just (initialPickerState engines)
+        }
+
+-- | Handle the engine/model picker: j/k move the highlight in the current
+-- phase, Enter selects an engine (fetching its models) or a model (setting the
+-- LLM target), Esc returns to settings. Model-list results arrive back through
+-- the ModelFetchDone channel event.
+handleEnginePickerEvent :: BChan AppEvent -> BrickEvent Name AppEvent -> EventM Name AppState ()
+handleEnginePickerEvent _ (AppEvent (ModelFetchDone result)) =
+    modify $ \st -> st { asPicker = applyModelFetch result <$> asPicker st }
+handleEnginePickerEvent _ (VtyEvent (V.EvKey V.KDown [])) = movePickerHighlight 1
+handleEnginePickerEvent _ (VtyEvent (V.EvKey (V.KChar 'j') [])) = movePickerHighlight 1
+handleEnginePickerEvent _ (VtyEvent (V.EvKey V.KUp [])) = movePickerHighlight (-1)
+handleEnginePickerEvent _ (VtyEvent (V.EvKey (V.KChar 'k') [])) = movePickerHighlight (-1)
+handleEnginePickerEvent chan (VtyEvent (V.EvKey V.KEnter [])) = pickerEnter chan
+handleEnginePickerEvent _ (VtyEvent (V.EvKey V.KEsc [])) =
+    modify $ \st -> st { asScreen = SettingsScreen, asPicker = Nothing }
+handleEnginePickerEvent _ _ = pure ()
+
+-- | Move the highlight in whichever phase is active (engines or models).
+movePickerHighlight :: Int -> EventM Name AppState ()
+movePickerHighlight delta = modify $ \st -> st
+    { asPicker = fmap moveIt (asPicker st) }
+  where
+    moveIt pk = case pkPhase pk of
+        PickerEngines -> moveEngineCursor delta pk
+        PickerModels  -> moveModelCursor delta pk
+        _             -> pk
+
+-- | Enter: in the engine phase, start fetching the highlighted engine's models;
+-- in the model phase, set the LLM target to the highlighted model.
+pickerEnter :: BChan AppEvent -> EventM Name AppState ()
+pickerEnter chan = do
+    s <- get
+    case asPicker s of
+        Nothing                       -> pure ()
+        Just pk | pkPhase pk == PickerEngines -> startModelFetch chan pk
+                | pkPhase pk == PickerModels  -> selectModel pk
+                | otherwise                   -> pure ()
+
+-- | Select the highlighted engine and fetch its models in the background.
+startModelFetch :: BChan AppEvent -> PickerState -> EventM Name AppState ()
+startModelFetch chan pk =
+    case beginFetchModels pk of
+        pk' | Just e <- pkSelectedEngine pk' -> do
+            modify $ \st -> st { asPicker = Just pk' }
+            liftIO $ void $ forkIO $ do
+                result <- fetchModels e
+                writeBChan chan (ModelFetchDone result)
+        _ -> pure ()
+
+-- | Set the LLM target to the highlighted engine+model and return to settings.
+selectModel :: PickerState -> EventM Name AppState ()
+selectModel pk = case pickModel pk of
+    Nothing -> pure ()
+    Just (engine, model) -> do
+        s <- get
+        let old   = asSettings s
+            new   = old
+                { settingsProvider    = engineKind engine
+                , settingsOllamaHost  = engineHost engine
+                , settingsOllamaModel = model
+                }
+        modify $ \st -> st
+            { asSettings = new
+            , asScreen   = SettingsScreen
+            , asPicker   = Nothing
+            , asMessage  = Just ("LLM target: " <> engineName engine <> " / " <> model)
+            }
+        liftIO $ saveSettings new
 
 -- | Count mastered (Mastered-level) words — the vocabulary count that drives
 -- ranks (see "Output.Domain.Ranks").
@@ -1159,6 +1238,7 @@ handleSettingsEvent (VtyEvent (V.EvKey (V.KChar c) [])) = do
             'p' -> modify $ \st -> st { asScreen = PersonaScreen }
             'g' -> startGoalEdit GoalEditReviews
             'm' -> startGoalEdit GoalEditMinutes
+            'e' -> openEnginePicker
             _   -> pure ()
 -- Backspace trims the goal buffer while editing
 handleSettingsEvent (VtyEvent (V.EvKey V.KBS [])) =

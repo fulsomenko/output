@@ -39,7 +39,8 @@ import Output.Domain.StoryHighlight (StorySegment (..), segmentStory)
 import Output.Domain.DailySession (SessionProgress (..), SessionGoal (..), goalReached)
 import Output.Domain.Types (TypingProgress, VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
-import Output.Domain.Settings (AppSettings(..), showLanguage)
+import Output.Domain.Settings (AppSettings(..), showLanguage, ProviderKind (..))
+import Output.LLM.Engine (Engine (..))
 import Output.LLM.Persona (personaName)
 import Output.TUI.Widgets.TypingPractice
 import Output.TUI.Widgets.Keyboard (KeyboardState(..), drawKeyboard)
@@ -83,6 +84,9 @@ drawUI s = [ui]
         VocabWordScreen  -> case asVocabWord s of
             Just wd -> drawVocabWordScreen s wd
             Nothing -> drawVocabularyScreen s
+        EnginePickerScreen -> case asPicker s of
+            Just pk -> drawEnginePicker s pk
+            Nothing -> drawSettings s
 
 -- | Shared status bar shown at the bottom of every screen
 statusBar :: AppState -> Text -> Widget Name
@@ -907,7 +911,7 @@ drawSettings s =
         , case asMessage s of
             Just msg -> padLeftRight 1 $ withAttr hintAttr $ txt msg
             Nothing  -> emptyWidget
-        , statusBar s "[L] Toggle language  [P] Persona  [G] Goal reviews  [M] Goal minutes  [Esc] Back"
+        , statusBar s "[L] Language  [P] Persona  [G] Goal reviews  [M] Goal min  [E] Engine/model  [Esc] Back"
         ]
   where
     settings = asSettings s
@@ -933,6 +937,50 @@ drawSettings s =
             , withAttr valAttr $ txt $ revDisplay <> " / " <> minDisplay
             ]
     padRight' n t = t <> T.replicate (max 0 (n - T.length t)) " "
+
+-- | Draw the engine/model picker: the engine list (PickerEngines), a loading
+-- notice (PickerFetchingModels), or the selected engine's model list / offline
+-- error (PickerModels). The highlighted row is marked with a cursor.
+drawEnginePicker :: AppState -> PickerState -> Widget Name
+drawEnginePicker s pk =
+    withBorderStyle unicodeBold $
+    borderWithLabel (withAttr titleAttr $ txt " LLM Engine & Model ") $
+    vBox
+        [ padAll 2 $ body
+        , fill ' '
+        , case asMessage s of
+            Just msg -> padLeftRight 1 $ withAttr hintAttr $ txt msg
+            Nothing  -> emptyWidget
+        , statusBar s "[j/k] Move  [Enter] Select  [Esc] Back"
+        ]
+  where
+    body = case pkPhase pk of
+        PickerEngines -> vBox $
+            [ withAttr hintAttr $ txt "Choose an engine:" ] ++
+            [ padTop (Pad 1) $ rowLine (i == pkEngineCursor pk) label
+            | (i, e) <- zip [0 :: Int ..] (pkEngines pk)
+            , let label = engineName e <> "   " <> engineHost e <> "   (" <> kindLabel (engineKind e) <> ")"
+            ]
+        PickerFetchingModels ->
+            withAttr hintAttr $ txt $
+                "Fetching models from " <> maybe "" engineName (pkSelectedEngine pk) <> " ..."
+        PickerModels -> case pkModelStatus pk of
+            ModelFetchOk ms
+                | null ms   -> withAttr hintAttr $ txt "No models found on this engine."
+                | otherwise -> vBox $
+                    [ withAttr hintAttr $ txt $
+                        "Models on " <> maybe "" engineName (pkSelectedEngine pk) <> ":" ] ++
+                    [ padTop (Pad 1) $ rowLine (i == pkModelCursor pk) m
+                    | (i, m) <- zip [0 :: Int ..] ms ]
+            ModelFetchError err ->
+                withAttr incorrectAttr $ txt $ "Engine offline: " <> err
+            _ -> withAttr hintAttr $ txt "No models loaded."
+    rowLine selected t =
+        let attr   = if selected then menuSelectedAttr else hintAttr
+            marker = if selected then "> " else "  "
+        in withAttr attr $ txt $ marker <> t
+    kindLabel Ollama = "ollama"
+    kindLabel OpenAI = "openai"
 
 -- | Draw the persona customisation screen.
 drawPersonaScreen :: AppState -> Widget Name
