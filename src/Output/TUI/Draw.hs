@@ -94,7 +94,7 @@ statusBar :: AppState -> Text -> Widget Name
 statusBar s hints = vBox
     [ withBorderStyle unicode hBorder
     , padLeftRight 1 $ hBox
-        [ withAttr correctAttr $ txt $ "🔥 " <> T.pack (show $ asDailyStreak s) <> " streak"
+        [ withAttr correctAttr $ txt $ "\10003 " <> T.pack (show $ asDailyStreak s) <> " streak"
             <> (if asStreakGrace s then " (grace used)" else "")
         , txt "  ·  "
         , padRight Max $ withAttr statsAttr $ txt $ T.pack (show dueCount) <> " due"
