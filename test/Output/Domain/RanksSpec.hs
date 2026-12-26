@@ -5,6 +5,7 @@
 module Output.Domain.RanksSpec (spec) where
 
 import Test.Hspec
+import qualified Data.Set as Set
 
 import Output.Domain.Ranks
 
@@ -56,3 +57,16 @@ spec = do
 
         it "is Nothing when staying below the first threshold" $
             milestoneFor 0 30 `shouldBe` Nothing
+
+    describe "journeyNext" $ do
+        it "suggests the next rank with words to go while a rank remains" $
+            journeyNext (rankProgress 75) Set.empty `shouldBe` NextVocabRank "Elementary" 25
+
+        it "names the first rank from the very start" $
+            journeyNext (rankProgress 0) Set.empty `shouldBe` NextVocabRank "Beginner" 50
+
+        it "points at the lowest incomplete typing level once the top rank is reached" $
+            journeyNext (rankProgress 1000) (Set.fromList [1, 2]) `shouldBe` NextTypingLevel 3
+
+        it "is complete when the top rank and every typing level are done" $
+            journeyNext (rankProgress 1000) (Set.fromList [1 .. 8]) `shouldBe` JourneyComplete

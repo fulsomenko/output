@@ -13,9 +13,13 @@ module Output.Domain.Ranks
     , RankProgress(..)
     , rankProgress
     , milestoneFor
+    , JourneyNext(..)
+    , journeyNext
     ) where
 
 import Data.Maybe (listToMaybe)
+import Data.Set (Set)
+import qualified Data.Set as Set
 import Data.Text (Text)
 import GHC.Generics (Generic)
 
@@ -70,3 +74,20 @@ rankProgress count =
 milestoneFor :: Int -> Int -> Maybe Int
 milestoneFor before after =
     listToMaybe [ t | t <- reverse rankThresholds, before < t, t <= after ]
+
+-- | A suggested next step for the journey dashboard.
+data JourneyNext
+    = NextVocabRank Text Int   -- ^ next rank name + words still to go
+    | NextTypingLevel Int      -- ^ lowest incomplete main typing level (1-8)
+    | JourneyComplete          -- ^ top rank reached and every typing level done
+    deriving (Show, Eq, Generic)
+
+-- | Suggest the next milestone: the nearest unearned vocabulary rank while any
+-- remain; otherwise the lowest incomplete main typing level; otherwise complete.
+journeyNext :: RankProgress -> Set Int -> JourneyNext
+journeyNext rp completed =
+    case rpToNext rp of
+        Just n  -> NextVocabRank (rankNameFor (rpRank rp + 1)) n
+        Nothing -> case filter (\l -> not (Set.member l completed)) [1 .. 8] of
+            (l:_) -> NextTypingLevel l
+            []    -> JourneyComplete

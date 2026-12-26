@@ -31,13 +31,14 @@ import Output.Dict.Krdict (KrdictSense(..), KrdictTranslation(..), KrdictWord(..
 import Output.Domain.Exercise (ExercisePrompt(..))
 import Output.Domain.Pronunciation (pronunciationTable, annotatePronunciation)
 import Output.Domain.Heatmap (heatmapGrid, heatmapIntensity)
-import Output.Domain.Ranks (rankProgress, RankProgress(..))
+import Output.Domain.Ranks (rankProgress, RankProgress(..), journeyNext, JourneyNext(..))
 import Output.Domain.Reading (readingsFor, readingTrend)
 import Output.Domain.StorySession (trendLine, PersistedStory (..))
 import Output.LLM.Grader (Verdict(..), verdictKindText)
 import Output.Domain.StoryHighlight (StorySegment (..), segmentStory)
 import Output.Domain.DailySession (SessionProgress (..), SessionGoal (..), goalReached)
-import Output.Domain.Types (TypingProgress, VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
+import Output.Domain.TypingLevel (levelName)
+import Output.Domain.Types (TypingProgress(..), VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
 import Output.Domain.Settings (AppSettings(..), showLanguage, ProviderKind (..))
 import Output.LLM.Engine (Engine (..))
@@ -329,6 +330,13 @@ drawProgress s =
             , txt $ "  (" <> T.pack (show masteredCount) <> " mastered words)"
             ]
         , padTop (Pad 1) $ drawRankBar rankInfo
+        , padTop (Pad 1) $ hBorder
+        , padTop (Pad 1) $ txt "Journey:"
+        , padTop (Pad 1) $ vBox
+            [ hBox [ txt "  Streak:       ", withAttr hintAttr   $ txt (streakText (asDailyStreak s) (asStreakGrace s)) ]
+            , hBox [ txt "  Today:        ", withAttr promptAttr $ txt (goalText (asDailySession s)) ]
+            , hBox [ txt "  What's next:  ", withAttr correctAttr $ txt (nextText (journeyNext rankInfo (tpCompletedLevels (asTypingProgress s)))) ]
+            ]
         , padTop (Pad 1) $ txt $ "Cards due for review: " <> T.pack (show $ length $ asDueCards s)
         , txt $ "Total vocabulary: " <> T.pack (show $ length $ asVocabCards s)
         , fill ' '
@@ -356,6 +364,26 @@ drawRankBar ri =
     nextLabel = case rpToNext ri of
         Nothing -> "Max rank reached!"
         Just n  -> T.pack (show n) <> " words to next rank"
+
+-- | Streak display: "N days" (singular for 1), with a grace marker when the
+-- streak survived a single missed day.
+streakText :: Int -> Bool -> Text
+streakText streak grace =
+    T.pack (show streak) <> (if streak == 1 then " day" else " days")
+        <> (if grace then " (grace)" else "")
+
+-- | Today's goal progress: "X/Y reviews", with a check when the goal is met.
+goalText :: Maybe SessionProgress -> Text
+goalText Nothing = "not started"
+goalText (Just sp) =
+    T.pack (show (spReviewed sp)) <> "/" <> T.pack (show (sgReviewTarget (spGoal sp))) <> " reviews"
+        <> (if goalReached sp then " \10003" else "")
+
+-- | The "what's next" nudge for the journey dashboard.
+nextText :: JourneyNext -> Text
+nextText (NextVocabRank name n) = T.pack (show n) <> " words to " <> name
+nextText (NextTypingLevel l)    = levelName l
+nextText JourneyComplete        = "Journey complete!"
 
 -- | Draw activity stats screen
 drawStatsScreen :: AppState -> Widget Name
