@@ -36,7 +36,7 @@ import Output.Domain.Reading (readingsFor, readingTrend)
 import Output.Domain.StorySession (trendLine, PersistedStory (..))
 import Output.LLM.Grader (Verdict(..), verdictKindText)
 import Output.Domain.StoryHighlight (StorySegment (..), segmentStory)
-import Output.Domain.DailySession (SessionProgress (..), SessionGoal (..), goalReached)
+import Output.Domain.DailySession (SessionProgress (..), SessionGoal (..), goalReached, menuBanner)
 import Output.Domain.TypingLevel (levelName)
 import Output.Domain.Types (TypingProgress(..), VocabularyCard(..), VocabularyState(..), WordDefinition(..), MasteryLevel(..), ExerciseType(..), TOPIK_Level(..))
 import Output.Domain.Activity (ActivityEntry(..), Performance(..), Percentage(..))
@@ -111,6 +111,7 @@ drawMainMenu s =
     borderWithLabel (withAttr titleAttr $ txt " Output - Korean Learning ") $
     vBox
         [ padAll 1 $ drawMenuItems s
+        , padLeftRight 1 $ withAttr hintAttr $ txt (menuBanner (asDailySession s) (asDailyStreak s) (asStreakGrace s))
         , fill ' '
         , case asMessage s of
             Just msg -> padLeftRight 1 $ withAttr hintAttr $ txt msg

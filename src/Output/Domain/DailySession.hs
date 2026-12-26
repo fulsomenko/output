@@ -15,6 +15,7 @@ module Output.Domain.DailySession
     , percentComplete
     , remainingReviews
     , completionSummary
+    , menuBanner
     ) where
 
 import Data.Aeson
@@ -119,3 +120,21 @@ completionSummary p
     accuracy
         | spReviewed p <= 0 = 0
         | otherwise         = round (100 * fromIntegral (spCorrect p) / fromIntegral (spReviewed p) :: Double)
+
+-- | Main-menu banner: today's goal progress, the current streak, and a short
+-- nudge to keep going. Pure so the wording is testable; the TUI just renders
+-- the returned line.
+menuBanner :: Maybe SessionProgress -> Int -> Bool -> Text
+menuBanner msp streak grace = T.strip $ T.intercalate " \183 " $
+    [goalFrag, streakFrag] ++ nudgeFrag
+  where
+    streakFrag = T.pack (show streak) <> "-day streak" <> (if grace then " (grace)" else "")
+    goalFrag = case msp of
+        Nothing                    -> "No session yet"
+        Just sp | goalReached sp   -> "Goal reached!"
+                | otherwise        -> T.pack (show (spReviewed sp)) <> "/"
+                                        <> T.pack (show (sgReviewTarget (spGoal sp))) <> " reviews"
+    nudgeFrag = case msp of
+        Nothing                    -> ["Start today's plan!"]
+        Just sp | goalReached sp   -> []
+                | otherwise        -> ["Keep going!"]

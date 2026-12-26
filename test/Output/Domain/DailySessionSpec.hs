@@ -84,6 +84,20 @@ spec = do
             completionSummary (recordReview True (newSessionProgress goal now))
                 `shouldBe` "1/3 reviews done"
 
+    describe "menuBanner" $ do
+        it "shows goal progress, streak, and a keep-going nudge" $
+            menuBanner (Just (recordReview True (newSessionProgress goal now))) 5 False
+                `shouldBe` "1/3 reviews · 5-day streak · Keep going!"
+
+        it "celebrates when the goal is reached and drops the nudge" $
+            menuBanner (Just (recordReview True (recordReview True (recordReview True
+                (newSessionProgress goal now))))) 1 False
+                `shouldBe` "Goal reached! · 1-day streak"
+
+        it "invites starting a session when none has begun" $
+            menuBanner Nothing 0 False
+                `shouldBe` "No session yet · 0-day streak · Start today's plan!"
+
     describe "JSON round-trip" $ do
         it "survives encode/decode (session persists across restarts)" $
             case aesonRoundTrip (recordReview True (newSessionProgress goal now)) of
