@@ -57,9 +57,9 @@ spec = do
                         && engineHost e == "http://localhost:11434"
                         && engineKind e == Ollama)
 
-        it "lists all five a-workstation inference endpoints" $
+        it "lists all seven a-workstation inference endpoints" $
             map engineName defaultEngines
-                `shouldBe` ["ollama", "llama-server", "ampere", "vendor-iq4nl", "vendor-q80"]
+                `shouldBe` ["ollama", "llama-server", "ampere", "vendor-iq4nl", "vendor-q80", "nemotron", "nemotron-4b"]
 
         it "reaches a-workstation by its Tailscale IP (the LAN IP is unreachable)" $
             map engineHost defaultEngines
@@ -69,9 +69,11 @@ spec = do
                 , "http://100.64.0.5:18082"
                 , "http://100.64.0.5:18084"
                 , "http://100.64.0.5:18086"
+                , "http://100.64.0.5:18088"
+                , "http://100.64.0.5:18090"
                 ]
 
-        it "marks the four llama.cpp instances OpenAI-compatible and ollama as Ollama" $
+        it "marks the six llama.cpp instances OpenAI-compatible and ollama as Ollama" $
             [ (engineName e, engineKind e) | e <- defaultEngines ]
                 `shouldBe`
                 [ ("ollama", Ollama)
@@ -79,6 +81,8 @@ spec = do
                 , ("ampere", OpenAI)
                 , ("vendor-iq4nl", OpenAI)
                 , ("vendor-q80", OpenAI)
+                , ("nemotron", OpenAI)
+                , ("nemotron-4b", OpenAI)
                 ]
 
     describe "fetchModelsWith" $ do
